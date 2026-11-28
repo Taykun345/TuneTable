@@ -6,6 +6,7 @@ import com.darkvoidz.tunetable.ui.theme.Accent
 import com.darkvoidz.tunetable.ui.theme.styledPagePalette
 import com.darkvoidz.tunetable.ui.components.trackArtSize
 import android.os.Build
+import com.darkvoidz.tunetable.ui.components.AccentPress
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import com.darkvoidz.tunetable.ui.theme.accentGlow
@@ -2068,7 +2069,7 @@ private fun CompactSongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress, indication = AccentPress)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2132,6 +2133,7 @@ private fun SuggestedSongRow(
                 onClick = onClick,
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                indication = AccentPress,
             )
             .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

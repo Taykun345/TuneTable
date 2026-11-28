@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.screens
 
+import com.darkvoidz.tunetable.ui.components.AccentPress
 import com.darkvoidz.tunetable.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.darkvoidz.tunetable.data.model.toSong
@@ -761,6 +762,7 @@ private fun TypeaheadSongRow(
                     onClick = onClick,
                     onLongClick = onLongPress,
                     liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                    indication = AccentPress,
                 )
                 .contextClick(onLongPress)
                 .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
@@ -957,6 +959,7 @@ private fun RecentSearchEntityRow(
                     onClick = onClick,
                     onLongClick = onLongPress,
                     liftPadding = PaddingValues(start = PAGE_GUTTER, end = 8.dp),
+                    indication = AccentPress,
                 )
                 .contextClick(onLongPress)
                 .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -1022,6 +1025,7 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 onClick = onClick,
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                indication = AccentPress,
             )
             .contextClick(onLongPress)
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),

@@ -518,6 +518,7 @@ private fun SongRowContent(
                 onClick = onClick,
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                indication = AccentPress,
             )
             .contextClick(onMore ?: onLongPress)
             .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),

@@ -1201,7 +1201,7 @@ private fun InlineQueueRow(
             // nothing reads as the app having missed it.
             .then(
                 if (selectionChecked != null) Modifier.clickable(enabled = !locked, onClick = onClick)
-                else Modifier.longPressMenuClickable(enabled = !locked, onClick = onClick, onLongClick = onLongPress),
+                else Modifier.longPressMenuClickable(enabled = !locked, onClick = onClick, onLongClick = onLongPress, indication = com.darkvoidz.tunetable.ui.components.AccentPress),
             )
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

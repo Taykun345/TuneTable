@@ -584,6 +584,7 @@ private fun ArtistRow(
                 onClick = onClick,
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                indication = com.darkvoidz.tunetable.ui.components.AccentPress,
             )
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -743,6 +744,7 @@ private fun AlbumRow(
                 onClick = { onClick(group.copy(thumbnailUrl = art)) },
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                indication = com.darkvoidz.tunetable.ui.components.AccentPress,
             )
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
