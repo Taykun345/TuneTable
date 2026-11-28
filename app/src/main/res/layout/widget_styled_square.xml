@@ -66,13 +66,16 @@
         </LinearLayout>
 
         <FrameLayout
-            android:layout_width="46dp"
-            android:layout_height="46dp">
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
 
+            <!-- Sized by its bitmap, which grows with the widget. -->
             <ImageView
                 android:id="@+id/widget_toggle_bg"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="46dp"
+                android:minHeight="46dp"
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_play_default" />

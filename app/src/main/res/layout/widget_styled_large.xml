@@ -40,10 +40,10 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/sf_pro_display_semibold"
                 android:includeFontPadding="false"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/widget_preview_title"
                 android:textColor="#FFFFFFFF"
-                android:textSize="21sp" />
+                android:textSize="22sp" />
             <TextView
                 android:id="@+id/widget_artist"
                 android:layout_width="match_parent"
@@ -55,7 +55,7 @@
                 android:maxLines="1"
                 android:text="@string/widget_preview_artist"
                 android:textColor="#B3FFFFFF"
-                android:textSize="15sp" />
+                android:textSize="16sp" />
         </LinearLayout>
 
         <LinearLayout

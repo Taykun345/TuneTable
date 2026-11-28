@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
@@ -108,6 +109,35 @@ abstract class MediaWidget : AppWidgetProvider() {
             LARGE -> (widthDp - 32).coerceAtLeast(40) to (heightDp - 32 - 40 - 12 - 72 - 12).coerceAtLeast(40)
         }
 
+        /**
+         * How much this instance's text (and, on the 2×2, its play button)
+         * grows past the layout's own sizes: launchers hand out very different
+         * sizes for the same span, and a widget dragged bigger should not
+         * keep phone-sized type in the middle of it.
+         */
+        fun scale(widthDp: Int, heightDp: Int): Float = when (this) {
+            MINI, PILL -> 1f
+            SQUARE -> (minOf(widthDp, heightDp) / 150f).coerceIn(1f, 1.7f)
+            WIDE -> (heightDp / 110f).coerceIn(1f, 1.5f)
+            LARGE -> (minOf(widthDp, heightDp) / 280f).coerceIn(1f, 1.35f)
+        }
+
+        /** The layout's title and artist sizes, in sp, before [scale]. */
+        val titleSp: Float get() = when (this) {
+            MINI -> 15f
+            PILL -> 17f
+            SQUARE -> 18f
+            WIDE -> 17f
+            LARGE -> 22f
+        }
+        val artistSp: Float get() = when (this) {
+            MINI -> 0f
+            PILL -> 13f
+            SQUARE -> 13f
+            WIDE -> 13f
+            LARGE -> 16f
+        }
+
         fun coverRadiusDp(coverW: Int, coverH: Int): Float = when (this) {
             PILL -> minOf(coverW, coverH) / 2f
             MINI -> 10f
@@ -169,17 +199,20 @@ abstract class MediaWidget : AppWidgetProvider() {
             // The 2×2's cover is the card itself, so it takes the card's corners.
             val coverRadius = (if (kind == Kind.SQUARE) cornerDp else kind.coverRadiusDp(coverW, coverH)) * density
             val card = MediaWidgetStyle.card(palette, widthDp, heightDp, density, cornerDp, kind.capsule)
-            val disc = MediaWidgetStyle.playDisc(palette, kind.playDp, density)
+            val scale = kind.scale(widthDp, heightDp)
+            // Only the 2×2's play grows with it; the others' rows are fixed.
+            val playDp = if (kind == Kind.SQUARE) (kind.playDp * scale).roundToInt() else kind.playDp
+            val disc = MediaWidgetStyle.playDisc(palette, playDp, density)
             val cached = MediaWidgetArt.peek(snapshot.artworkUrl, coverWpx, coverHpx, coverRadius)
             if (cached == null) {
                 // A RemoteViews replaces the whole tree, so a push without the
                 // cover would clear it; hold the last one until the new arrives.
-                manager.push(id, views(context, kind, snapshot, palette, card, disc, lastCover[id]))
+                manager.push(id, views(context, kind, snapshot, palette, card, disc, lastCover[id], scale))
             }
             val cover = (cached ?: MediaWidgetArt.cover(context, snapshot.artworkUrl, coverWpx, coverHpx, coverRadius))
                 ?.let { if (kind == Kind.SQUARE) MediaWidgetStyle.fadeFoot(palette, it, density, coverRadius) else it }
             if (cover != null) lastCover[id] = cover else lastCover.remove(id)
-            manager.push(id, views(context, kind, snapshot, palette, card, disc, cover))
+            manager.push(id, views(context, kind, snapshot, palette, card, disc, cover, scale))
         }
 
         // ---- views ----
@@ -192,6 +225,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             card: Bitmap,
             disc: Bitmap,
             cover: Bitmap?,
+            scale: Float,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, kind.layout)
             views.setImageViewBitmap(R.id.widget_bg, card)
@@ -209,6 +243,20 @@ abstract class MediaWidget : AppWidgetProvider() {
                 if (snapshot.hasTrack) snapshot.title else context.getString(R.string.widget_nothing_played),
             )
             views.setTextColor(R.id.widget_title, palette.title)
+            views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, kind.titleSp * scale)
+            if (kind != Kind.MINI) {
+                views.setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_SP, kind.artistSp * scale)
+            }
+            // A long title gets a second line where the 4×2 is tall enough for it.
+            if (kind == Kind.WIDE) {
+                views.setInt(R.id.widget_title, "setMaxLines", if (scale >= 1.25f) 2 else 1)
+            }
+            if (kind == Kind.SQUARE) {
+                // The disc is drawn at the grown size and the layout wraps it;
+                // the glyph keeps the same share of it.
+                val pad = (disc.width * 0.27f).roundToInt()
+                views.setViewPadding(R.id.widget_toggle, pad, pad, pad, pad)
+            }
             if (kind != Kind.MINI) {
                 views.setTextViewText(R.id.widget_artist, snapshot.artist)
                 views.setTextColor(R.id.widget_artist, palette.subtitle)
