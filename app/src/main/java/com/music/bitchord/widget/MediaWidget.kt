@@ -98,7 +98,7 @@ abstract class MediaWidget : AppWidgetProvider() {
         ;
 
         /** The cover's size in dp, from the widget's own measured size. */
-        fun coverDp(widthDp: Int, heightDp: Int): Pair<Int, Int> = when (this) {
+        fun coverDp(widthDp: Int, heightDp: Int, fontScale: Float = 1f): Pair<Int, Int> = when (this) {
             MINI, PILL -> 40 to 40
             // The whole widget, whatever size it is dragged to.
             SQUARE -> widthDp to heightDp
@@ -106,7 +106,14 @@ abstract class MediaWidget : AppWidgetProvider() {
             WIDE -> (heightDp - 24).coerceAtLeast(40).let { it to it }
             // Whatever the 16dp padding, the track (about 40dp) and the
             // controls row (72dp), with their 12dp gaps, leave.
-            LARGE -> (widthDp - 32).coerceAtLeast(40) to (heightDp - 32 - 40 - 12 - 72 - 12).coerceAtLeast(40)
+            // Whatever the 16dp padding, the track (one line each of title
+            // and artist, at the size they are actually drawn) and the 72dp
+            // controls row, with their 12dp gaps, leave — so the cover is
+            // drawn the shape of its slot and sits centred in it.
+            LARGE -> {
+                val track = ((titleSp + artistSp) * scale(widthDp, heightDp) * fontScale * TEXT_LINE_HEIGHT).roundToInt() + 3
+                (widthDp - 32).coerceAtLeast(40) to (heightDp - 32 - track - 12 - 72 - 12).coerceAtLeast(40)
+            }
         }
 
         /**
@@ -119,7 +126,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             MINI, PILL -> 1f
             SQUARE -> (minOf(widthDp, heightDp) / 150f).coerceIn(1f, 1.7f)
             WIDE -> (heightDp / 110f).coerceIn(1f, 1.5f)
-            LARGE -> (minOf(widthDp, heightDp) / 280f).coerceIn(1f, 1.35f)
+            LARGE -> (minOf(widthDp, heightDp) / 280f).coerceIn(1f, 1.2f)
         }
 
         /** The layout's title and artist sizes, in sp, before [scale]. */
@@ -128,14 +135,14 @@ abstract class MediaWidget : AppWidgetProvider() {
             PILL -> 17f
             SQUARE -> 18f
             WIDE -> 17f
-            LARGE -> 22f
+            LARGE -> 19f
         }
         val artistSp: Float get() = when (this) {
             MINI -> 0f
             PILL -> 13f
             SQUARE -> 13f
             WIDE -> 13f
-            LARGE -> 16f
+            LARGE -> 14f
         }
 
         fun coverRadiusDp(coverW: Int, coverH: Int): Float = when (this) {
@@ -190,7 +197,7 @@ abstract class MediaWidget : AppWidgetProvider() {
         ) {
             val (widthDp, heightDp) = measure(context, manager, id, kind)
             val density = context.resources.displayMetrics.density
-            val (coverW, coverH) = kind.coverDp(widthDp, heightDp)
+            val (coverW, coverH) = kind.coverDp(widthDp, heightDp, context.resources.configuration.fontScale)
             val coverWpx = (coverW * density).roundToInt()
             val coverHpx = (coverH * density).roundToInt()
             // The card and the play disc are cheap; draw them now so the widget
@@ -400,6 +407,9 @@ abstract class MediaWidget : AppWidgetProvider() {
 
         private const val RENDER_TIMEOUT_MS = 8_000L
         private const val BROADCAST_BUDGET_MS = 8_000L
+
+        /** A line of text's height as a share of its size, for the fonts these layouts use. */
+        private const val TEXT_LINE_HEIGHT = 1.2f
 
         private const val ALPHA_ENABLED = 255
         private const val ALPHA_IDLE = 150
