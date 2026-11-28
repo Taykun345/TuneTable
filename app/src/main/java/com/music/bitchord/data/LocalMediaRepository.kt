@@ -93,8 +93,11 @@ object LocalMediaRepository {
                     MediaStore.Audio.Media.DATE_ADDED,
                     MediaStore.Audio.Media.DATE_MODIFIED,
                 )
-                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%")
+                // The folder downloads go to now, and the one they went to
+                // before the rename.
+                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? OR " +
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
+                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%", "%${DownloadStore.LEGACY_FOLDER}%")
 
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -126,11 +129,12 @@ object LocalMediaRepository {
                     }
                 }
             } else {
+                for (folderName in listOf(DownloadStore.FOLDER, DownloadStore.LEGACY_FOLDER)) {
                 val folder = File(
                     android.os.Environment.getExternalStoragePublicDirectory(
                         android.os.Environment.DIRECTORY_MUSIC,
                     ),
-                    DownloadStore.FOLDER,
+                    folderName,
                 )
                 if (folder.exists() && folder.isDirectory) {
                     folder.listFiles()?.forEach { file ->
@@ -150,8 +154,9 @@ object LocalMediaRepository {
                         }
                     }
                 }
+                }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning Music/BitChord directory: ${it.message}") }
+        }.onFailure { Log.w(TAG, "Failed scanning the Music/TuneTable directory: ${it.message}") }
 
         val filled = appDownloads.map { song ->
             val uri = song.localUri ?: return@map song

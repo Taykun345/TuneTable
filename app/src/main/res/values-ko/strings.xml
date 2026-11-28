@@ -145,10 +145,10 @@
     <string name="dolby_atmos_open_failed">Dolby Atmos 설정을 열 수 없습니다</string>
     <string name="update_available">업데이트 가능: v%1$s</string>
     <string name="software_update">소프트웨어 업데이트</string>
-    <string name="update_available_body">bitchord %1$s 버전을 다운로드할 수 있습니다.</string>
-    <string name="update_downloading_body">bitchord %1$s 다운로드 중…</string>
-    <string name="update_ready_body">bitchord %1$s 버전을 설치할 준비가 되었습니다.</string>
-    <string name="update_failed_body">bitchord %1$s 버전을 다운로드할 수 없습니다.</string>
+    <string name="update_available_body">TuneTable %1$s 버전을 다운로드할 수 있습니다.</string>
+    <string name="update_downloading_body">TuneTable %1$s 다운로드 중…</string>
+    <string name="update_ready_body">TuneTable %1$s 버전을 설치할 준비가 되었습니다.</string>
+    <string name="update_failed_body">TuneTable %1$s 버전을 다운로드할 수 없습니다.</string>
     <string name="download_now">지금 다운로드</string>
     <string name="install_now">지금 설치</string>
     <string name="later">나중에</string>
@@ -510,7 +510,7 @@
     <string name="start_radio">라디오 시작</string>
     <string name="shared_link">공유 링크</string>
     <string name="radio_started">%1$s 라디오 시작함</string>
-    <string name="saved_to_bitchord_folder">Music/BitChord에 저장 완료</string>
+    <string name="saved_to_bitchord_folder">Music/TuneTable에 저장 완료</string>
     <string name="nothing_downloading">다운로드 중인 항목 없음</string>
     <string name="nothing_to_explore">지금은 탐색할 항목 없음</string>
     <string name="no_youtube_music_results">YouTube Music 내 결과 없음</string>

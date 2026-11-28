@@ -335,7 +335,7 @@ fun TvSettingsScreen(
                     TvListRow(
                         title = "Software Update",
                         value = "${update?.version.orEmpty()} Available",
-                        onFocused = { blurb = "Download and install the new version of BitChord for TV." },
+                        onFocused = { blurb = "Download and install the new version of TuneTable for TV." },
                         onClick = { sheet = SettingsSheet.Update },
                     )
                 }

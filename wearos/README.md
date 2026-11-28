@@ -1,6 +1,6 @@
-# BitChord for Wear OS
+# TuneTable for Wear OS
 
-A watch remote for the BitChord phone app: now playing over the player's mesh
+A watch remote for the TuneTable phone app: now playing over the player's mesh
 backdrop, play/pause on the cover with a progress ring (hold it to seek), skip,
 Love where the phone offers it, Up Next, shuffle, repeat, the phone's volume on
 the crown or bezel, an always-on player, and an Output picker covering the
@@ -34,8 +34,8 @@ the same signing key. So the watch app takes the phone app's ids:
 
 | Watch build | Package | Pairs with |
 | --- | --- | --- |
-| `devDebug` | `com.dev.bitchord` | the phone's `devDebug` (debug key) |
-| `prodRelease` | `com.music.bitchord` | the phone's `prodRelease` (release key) |
+| `devDebug` | `com.darkvoidz.tunetable.dev` | the phone's `devDebug` (debug key) |
+| `prodRelease` | `com.darkvoidz.tunetable` | the phone's `prodRelease` (release key) |
 
 A watch build only finds a phone build of the same flavor **and** signed with
 the same key. Published phone APKs are signed in CI with the key from
@@ -59,7 +59,7 @@ adb connect <watch-ip>:<port>
 adb -s <watch-ip>:<port> install -r wearos/build/outputs/apk/dev/debug/BitChordWear-dev-debug.apk
 ```
 
-The phone needs a BitChord build that includes `WearBridge` (anything from this
+The phone needs a TuneTable build that includes `WearBridge` (anything from this
 change on), from the same flavor and signed with the same key.
 
 Debug builds are shrunk and non-debuggable, because an un-R8'd, debuggable
