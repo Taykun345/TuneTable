@@ -4348,16 +4348,17 @@ private fun TuneTableApp(
                                 // with the app's other frosted overlays further
                                 // down — in the main hierarchy, where the haze
                                 // can see the content it blurs.
-                                IconButton(
-                                    onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Sort,
-                                        contentDescription = stringResource(
-                                            if (isLocalDetail) R.string.sort_music else R.string.sort_songs,
-                                        ),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
+                                // A folder's own menu (its sort orders, and list
+                                // or grid) behind a ⋯; a release page's sort
+                                // orders are in its ⋯ menu below.
+                                if (isLocalDetail) {
+                                    IconButton(onClick = { folderMenuOpen = true }) {
+                                        Icon(
+                                            Icons.Rounded.MoreHoriz,
+                                            contentDescription = stringResource(R.string.sort_music),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
                                 if (isReleaseDetail && releaseSongs.isNotEmpty()) {
                                     // The page's own tracks, in the order the page
@@ -5609,6 +5610,12 @@ private fun TuneTableApp(
                         UserPlaylist(playlistId = it.id, title = it.title, subtitle = "", thumbnailUrl = null)
                     },
                 ),
+                // The page's own ⋯ carries its sort orders, which used to be a
+                // button of their own in the top bar.
+                onSort = {
+                    browseActions = null
+                    songSortMenuOpen = true
+                }.takeIf { !target.fromCard && target.browseId == detail?.browseId },
                 onRenameInSheet = {
                     browseRenameInSheet = true
                     browseMenuOrigin = null

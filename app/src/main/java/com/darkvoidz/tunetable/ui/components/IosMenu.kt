@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Brush
 import com.darkvoidz.tunetable.ui.theme.Accent
 import android.provider.Settings
 import com.darkvoidz.tunetable.ui.player.PlayerBackHandler
-import com.darkvoidz.tunetable.ui.player.additiveChrome
 import com.darkvoidz.tunetable.ui.utils.containSheetGestures
 import com.darkvoidz.tunetable.ui.components.backdrop.Backdrop
 import com.darkvoidz.tunetable.ui.components.backdrop.drawBackdrop
@@ -135,10 +134,12 @@ private val LightMenu = IosMenuColors(
 @Composable
 fun iosMenuColors(): IosMenuColors {
     val plain by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
+    // The menus no longer draw their rows through a blended layer (it now
+    // and then drew nothing), so a dark panel always takes the full-strength
+    // labels that used to be for "Disable blend effects" only.
     return when {
         MaterialTheme.colorScheme.background.luminance() >= 0.5f -> LightMenu
-        plain -> PlainDarkMenu
-        else -> DarkMenu
+        else -> PlainDarkMenu
     }.let { if (it.dark && Accent.style == AccentStyle.NEON) it.copy(fill = NEON_CHARCOAL) else it }
 }
 
@@ -187,7 +188,7 @@ fun Modifier.iosMenuPanel(
     val fill = fillOverride ?: if (backdropFrost || hazeFrost) {
         // Thinner on a dark panel while its rows are blended, which takes them
         // further into the colour behind; plain rows want the denser slab back.
-        colors.fill.copy(alpha = if (!colors.dark) 0.72f else if (neonFrost) NEON_FROST_ALPHA else if (plain) 0.80f else 0.60f)
+        colors.fill.copy(alpha = if (!colors.dark) 0.72f else if (neonFrost) NEON_FROST_ALPHA else 0.80f)
     } else {
         colors.fill
     }
@@ -565,15 +566,14 @@ fun <T : Any> IosMenuPopover(
                 // and only scaled. On a dark panel that layer is the blend's
                 // own, added onto the frost; on a light one it would wash the
                 // dark labels out, so it stays plain.
+                //
+                // Always the plain layer. The dark panel used to add its rows
+                // onto the frost through a blended layer of its own, and now
+                // and then that layer drew nothing — a menu that opened as an
+                // empty panel, every row there to tap but none to see.
                 Column(
                     Modifier
-                        .then(
-                            if (dark && !plain) {
-                                Modifier.additiveChrome(true)
-                            } else {
-                                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            },
-                        )
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .padding(vertical = 8.dp),
                 ) {
                     content(menuItem)

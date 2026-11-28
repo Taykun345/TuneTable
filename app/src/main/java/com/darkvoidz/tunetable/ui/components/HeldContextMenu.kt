@@ -50,7 +50,6 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darkvoidz.tunetable.data.settings.AppSettings
 import com.darkvoidz.tunetable.ui.player.PlayerBackHandler
-import com.darkvoidz.tunetable.ui.player.additiveChrome
 import com.darkvoidz.tunetable.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -247,7 +246,7 @@ fun <T : Any> HeldContextMenu(
                     .padding(vertical = 8.dp),
             ) {
                 // Added onto the plate, on a dark one only: see [IosMenuPopover].
-                Column(Modifier.additiveChrome(dark && !plain)) {
+                Column {
                     actions(menuItem)
                 }
             }

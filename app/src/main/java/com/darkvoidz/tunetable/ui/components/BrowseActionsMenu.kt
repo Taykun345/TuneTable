@@ -135,6 +135,8 @@ fun BrowseActionsMenu(
      * playlist the account only saved.
      */
     onReorder: (() -> Unit)? = null,
+    /** Opens the page's sort orders; set only from the page's own ⋯. */
+    onSort: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     /**
      * Removes the files this release was downloaded as, when it was downloaded
@@ -269,6 +271,9 @@ fun BrowseActionsMenu(
                         renaming = true
                     }
                 }
+            }
+            onSort?.let {
+                ActionRow(SfIcons.FilterAlt, stringResource(R.string.sort_songs), onClick = it)
             }
             onReorder?.let {
                 ActionRow(SfIcons.Reorder, stringResource(R.string.reorder_songs), onClick = it)
