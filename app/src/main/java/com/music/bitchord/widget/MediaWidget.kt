@@ -8,10 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
@@ -93,7 +91,7 @@ abstract class MediaWidget : AppWidgetProvider() {
     ) {
         MINI(MediaWidgetMini::class.java, R.layout.widget_styled_mini, 110, 40, 34, capsule = true),
         PILL(MediaWidgetPill::class.java, R.layout.widget_styled_pill, 250, 40, 38, capsule = true),
-        SQUARE(MediaWidgetSquare::class.java, R.layout.widget_styled_square, 110, 110, 40, capsule = false),
+        SQUARE(MediaWidgetSquare::class.java, R.layout.widget_styled_square, 110, 110, 46, capsule = false),
         WIDE(MediaWidgetWide::class.java, R.layout.widget_styled_wide, 250, 110, 52, capsule = false),
         LARGE(MediaWidgetLarge::class.java, R.layout.widget_styled_large, 250, 250, 72, capsule = false),
         ;
@@ -101,10 +99,8 @@ abstract class MediaWidget : AppWidgetProvider() {
         /** The cover's size in dp, from the widget's own measured size. */
         fun coverDp(widthDp: Int, heightDp: Int): Pair<Int, Int> = when (this) {
             MINI, PILL -> 40 to 40
-            // Grows with the widget: as wide as the row leaves beside play
-            // (40dp and an 8dp gap) and as tall as the track below allows.
-            // The layout sizes the cover from the bitmap itself.
-            SQUARE -> minOf(widthDp - 24 - 40 - 8, heightDp - 24 - 36 - 8).coerceAtLeast(56).let { it to it }
+            // The whole widget, whatever size it is dragged to.
+            SQUARE -> widthDp to heightDp
             // Fills the card's height inside its 12dp padding, square.
             WIDE -> (heightDp - 24).coerceAtLeast(40).let { it to it }
             // Whatever the 16dp padding, the track (about 40dp) and the
@@ -167,11 +163,11 @@ abstract class MediaWidget : AppWidgetProvider() {
             val (coverW, coverH) = kind.coverDp(widthDp, heightDp)
             val coverWpx = (coverW * density).roundToInt()
             val coverHpx = (coverH * density).roundToInt()
-            val coverRadius = kind.coverRadiusDp(coverW, coverH) * density
-
             // The card and the play disc are cheap; draw them now so the widget
             // answers a tap at once, then fill the cover in once it has loaded.
             val cornerDp = context.resources.getDimension(R.dimen.widget_corner_radius) / density
+            // The 2×2's cover is the card itself, so it takes the card's corners.
+            val coverRadius = (if (kind == Kind.SQUARE) cornerDp else kind.coverRadiusDp(coverW, coverH)) * density
             val card = MediaWidgetStyle.card(palette, widthDp, heightDp, density, cornerDp, kind.capsule)
             val disc = MediaWidgetStyle.playDisc(palette, kind.playDp, density)
             val cached = MediaWidgetArt.peek(snapshot.artworkUrl, coverWpx, coverHpx, coverRadius)
@@ -180,8 +176,8 @@ abstract class MediaWidget : AppWidgetProvider() {
                 // cover would clear it; hold the last one until the new arrives.
                 manager.push(id, views(context, kind, snapshot, palette, card, disc, lastCover[id]))
             }
-            val cover = cached
-                ?: MediaWidgetArt.cover(context, snapshot.artworkUrl, coverWpx, coverHpx, coverRadius)
+            val cover = (cached ?: MediaWidgetArt.cover(context, snapshot.artworkUrl, coverWpx, coverHpx, coverRadius))
+                ?.let { if (kind == Kind.SQUARE) MediaWidgetStyle.fadeFoot(palette, it, density, coverRadius) else it }
             if (cover != null) lastCover[id] = cover else lastCover.remove(id)
             manager.push(id, views(context, kind, snapshot, palette, card, disc, cover))
         }
@@ -206,12 +202,6 @@ abstract class MediaWidget : AppWidgetProvider() {
             if (cover != null) {
                 views.setImageViewBitmap(R.id.widget_art, cover)
                 views.setInt(R.id.widget_art, "setBackgroundResource", 0)
-                // The 2×2's cover is sized by its bitmap; on Android 12+ say
-                // so outright too, in case the host scales bitmaps itself.
-                if (kind == Kind.SQUARE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    views.setViewLayoutWidth(R.id.widget_art, cover.width.toFloat(), TypedValue.COMPLEX_UNIT_PX)
-                    views.setViewLayoutHeight(R.id.widget_art, cover.height.toFloat(), TypedValue.COMPLEX_UNIT_PX)
-                }
             }
 
             views.setTextViewText(

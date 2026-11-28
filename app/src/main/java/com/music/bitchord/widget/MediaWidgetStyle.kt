@@ -173,6 +173,38 @@ internal object MediaWidgetStyle {
         return out
     }
 
+    /**
+     * The 2×2's cover with its lower half faded into the card's colour, so
+     * the track and play read over it, and the card's edge drawn round it.
+     */
+    fun fadeFoot(p: Palette, cover: Bitmap, density: Float, radiusPx: Float): Bitmap {
+        val out = cover.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(out)
+        val w = out.width.toFloat()
+        val h = out.height.toFloat()
+        val rect = RectF(0f, 0f, w, h)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val foot = p.cardBottom
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(Color.TRANSPARENT, ColorUtils.setAlphaComponent(foot, 0xBF), foot),
+            floatArrayOf(0.35f, 0.68f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        // SRC_ATOP keeps the cover's rounded corners: the fade lands only
+        // where the cover already is.
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP)
+        canvas.drawRect(rect, paint)
+        paint.xfermode = null
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = p.borderWidthDp * density
+        paint.color = p.border
+        val inset = paint.strokeWidth / 2f
+        canvas.drawRoundRect(RectF(inset, inset, w - inset, h - inset), radiusPx, radiusPx, paint)
+        return out
+    }
+
     /** Black or white, whichever reads on [background]. */
     private fun onColor(background: Int): Int =
         if (ColorUtils.calculateLuminance(background) > 0.5) 0xFF111111.toInt() else Color.WHITE

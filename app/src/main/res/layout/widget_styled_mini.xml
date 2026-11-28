@@ -46,7 +46,7 @@
                 android:maxLines="1"
                 android:text="@string/widget_preview_title"
                 android:textColor="#FFFFFFFF"
-                android:textSize="12sp" />
+                android:textSize="15sp" />
         </LinearLayout>
         <FrameLayout
             android:layout_width="34dp"
