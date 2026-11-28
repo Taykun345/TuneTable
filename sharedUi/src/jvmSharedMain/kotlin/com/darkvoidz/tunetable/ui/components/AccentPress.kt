@@ -6,6 +6,10 @@ import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -58,13 +62,35 @@ private class AccentPressNode(private val source: InteractionSource) : Modifier.
 
     override fun ContentDrawScope.draw() {
         val s = strength.value
-        if (s > 0f) drawRect(Accent.Fill.copy(alpha = PRESS_ALPHA * s))
+        if (s > 0f) {
+            // A soft pill rather than a hard band: set in from the row's ends,
+            // rounded, and fading out towards them, so it never runs past the
+            // rounded corners of a card the row sits in.
+            val inset = INSET_DP * density
+            val radius = RADIUS_DP * density
+            val colour = Accent.Fill.copy(alpha = PRESS_ALPHA * s)
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    0f to colour.copy(alpha = 0f),
+                    0.18f to colour,
+                    0.82f to colour,
+                    1f to colour.copy(alpha = 0f),
+                    startX = inset,
+                    endX = size.width - inset,
+                ),
+                topLeft = Offset(inset, inset / 2f),
+                size = Size(size.width - inset * 2, size.height - inset),
+                cornerRadius = CornerRadius(radius),
+            )
+        }
         drawContent()
     }
 
     private companion object {
         const val MIN_SHOWN_MS = 140L
-        const val PRESS_ALPHA = 0.16f
+        const val PRESS_ALPHA = 0.20f
+        const val INSET_DP = 6f
+        const val RADIUS_DP = 16f
     }
 }
 

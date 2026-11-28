@@ -149,8 +149,8 @@ abstract class MediaWidget : AppWidgetProvider() {
         }
 
         fun coverRadiusDp(coverW: Int, coverH: Int): Float = when (this) {
-            PILL -> minOf(coverW, coverH) / 2f
-            MINI -> 10f
+            // Round on both one-row capsules.
+            PILL, MINI -> minOf(coverW, coverH) / 2f
             SQUARE -> 12f
             WIDE -> 14f
             LARGE -> 18f
