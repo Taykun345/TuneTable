@@ -804,6 +804,16 @@ fun DetailScreen(
                             Modifier
                                 .padding(horizontal = PAGE_CARD_INSET)
                                 .pageCardSegment(first = position == 0, last = position == matches.lastIndex)
+                                // A swiped row, and the panel it reveals, stay
+                                // inside the card rather than out past its edges.
+                                .clip(
+                                    RoundedCornerShape(
+                                        topStart = if (position == 0) PAGE_CARD_RADIUS else 0.dp,
+                                        topEnd = if (position == 0) PAGE_CARD_RADIUS else 0.dp,
+                                        bottomStart = if (position == matches.lastIndex) PAGE_CARD_RADIUS else 0.dp,
+                                        bottomEnd = if (position == matches.lastIndex) PAGE_CARD_RADIUS else 0.dp,
+                                    ),
+                                )
                                 .padding(top = if (position == 0) 6.dp else 0.dp, bottom = if (position == matches.lastIndex) 6.dp else 0.dp),
                         ) {
                         SongRow(

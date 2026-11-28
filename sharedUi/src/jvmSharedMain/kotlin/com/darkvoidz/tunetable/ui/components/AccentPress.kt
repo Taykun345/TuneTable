@@ -10,6 +10,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -62,35 +66,58 @@ private class AccentPressNode(private val source: InteractionSource) : Modifier.
 
     override fun ContentDrawScope.draw() {
         val s = strength.value
-        if (s > 0f) {
-            // A soft pill rather than a hard band: set in from the row's ends,
-            // rounded, and fading out towards them, so it never runs past the
-            // rounded corners of a card the row sits in.
-            val inset = INSET_DP * density
-            val radius = RADIUS_DP * density
-            val colour = Accent.Fill.copy(alpha = PRESS_ALPHA * s)
-            drawRoundRect(
-                brush = Brush.horizontalGradient(
-                    0f to colour.copy(alpha = 0f),
-                    0.18f to colour,
-                    0.82f to colour,
-                    1f to colour.copy(alpha = 0f),
-                    startX = inset,
-                    endX = size.width - inset,
-                ),
-                topLeft = Offset(inset, inset / 2f),
-                size = Size(size.width - inset * 2, size.height - inset),
-                cornerRadius = CornerRadius(radius),
-            )
-        }
+        if (s > 0f) drawRowHighlight(Accent.Fill.copy(alpha = PRESS_ALPHA * s))
         drawContent()
     }
 
     private companion object {
         const val MIN_SHOWN_MS = 140L
-        const val PRESS_ALPHA = 0.20f
-        const val INSET_DP = 6f
-        const val RADIUS_DP = 16f
+        const val PRESS_ALPHA = 0.26f
     }
 }
 
+
+/**
+ * How a song row is highlighted — pressed, playing, or selected: a soft glow
+ * of [color], strongest in the middle of the row and fading out towards every
+ * edge, so it has no outline of its own and sits inside a card's corners
+ * without ever meeting them.
+ */
+fun DrawScope.drawRowHighlight(color: Color) {
+    if (size.width <= 0f || size.height <= 0f) return
+    val centre = Offset(size.width / 2f, size.height / 2f)
+    // An ellipse: a circle as wide as the row, squashed to the row's height.
+    scale(scaleX = 1f, scaleY = size.height / size.width, pivot = centre) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                0f to color,
+                0.45f to color.copy(alpha = color.alpha * 0.75f),
+                0.8f to color.copy(alpha = color.alpha * 0.25f),
+                1f to color.copy(alpha = 0f),
+                center = centre,
+                radius = size.width / 2f,
+            ),
+            radius = size.width / 2f,
+            center = centre,
+        )
+    }
+}
+
+/** [drawRowHighlight] behind a row; nothing when [color] is clear. */
+fun Modifier.rowHighlight(color: Color): Modifier =
+    drawBehind { if (color.alpha > 0f) drawRowHighlight(color) }
+
+/**
+ * The swipe-to-queue panel behind a row: a rounded plate set in a little from
+ * the row's edges, so it sits inside a card's corners.
+ */
+fun Modifier.rowPanel(color: Color): Modifier = drawBehind {
+    val insetX = 6f * density
+    val insetY = 3f * density
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(insetX, insetY),
+        size = Size(size.width - insetX * 2, size.height - insetY * 2),
+        cornerRadius = CornerRadius(14f * density),
+    )
+}
