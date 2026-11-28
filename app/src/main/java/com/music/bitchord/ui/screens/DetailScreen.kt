@@ -6,6 +6,8 @@ import com.music.bitchord.ui.theme.Accent
 import com.music.bitchord.ui.theme.styledPagePalette
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import com.music.bitchord.ui.theme.accentGlow
 import com.music.bitchord.ui.theme.withLightness
 import androidx.compose.ui.graphics.lerp
@@ -1746,7 +1748,7 @@ private fun ActionPill(
                 haptics.play(Haptic.Resume)
                 onClick()
             }
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1756,12 +1758,20 @@ private fun ActionPill(
             tint = content,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(8.dp))
-        Text(
+        Spacer(Modifier.width(7.dp))
+        // Shrinks to fit rather than cutting off: two pills and a circle share
+        // one row, and some languages' "Shuffle" is a long word.
+        val labelStyle = MaterialTheme.typography.titleMedium
+        BasicText(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = content,
+            style = labelStyle.copy(color = content),
             maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = 11.sp,
+                maxFontSize = labelStyle.fontSize,
+                stepSize = 0.5.sp,
+            ),
         )
     }
 }
