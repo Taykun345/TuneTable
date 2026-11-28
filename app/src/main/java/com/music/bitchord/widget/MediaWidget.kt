@@ -202,7 +202,14 @@ abstract class MediaWidget : AppWidgetProvider() {
             val scale = kind.scale(widthDp, heightDp)
             // Only the 2×2's play grows with it; the others' rows are fixed.
             val playDp = if (kind == Kind.SQUARE) (kind.playDp * scale).roundToInt() else kind.playDp
-            val disc = MediaWidgetStyle.playDisc(palette, playDp, density)
+            val disc = MediaWidgetStyle.playDisc(
+                palette, playDp, density,
+                glyph = if (kind == Kind.SQUARE) {
+                    androidx.core.content.ContextCompat.getDrawable(context, toggleGlyph(snapshot, palette))
+                } else {
+                    null
+                },
+            )
             val cached = MediaWidgetArt.peek(snapshot.artworkUrl, coverWpx, coverHpx, coverRadius)
             if (cached == null) {
                 // A RemoteViews replaces the whole tree, so a push without the
@@ -251,12 +258,6 @@ abstract class MediaWidget : AppWidgetProvider() {
             if (kind == Kind.WIDE) {
                 views.setInt(R.id.widget_title, "setMaxLines", if (scale >= 1.25f) 2 else 1)
             }
-            if (kind == Kind.SQUARE) {
-                // The disc is drawn at the grown size and the layout wraps it;
-                // the glyph keeps the same share of it.
-                val pad = (disc.width * 0.27f).roundToInt()
-                views.setViewPadding(R.id.widget_toggle, pad, pad, pad, pad)
-            }
             if (kind != Kind.MINI) {
                 views.setTextViewText(R.id.widget_artist, snapshot.artist)
                 views.setTextColor(R.id.widget_artist, palette.subtitle)
@@ -264,15 +265,9 @@ abstract class MediaWidget : AppWidgetProvider() {
             }
 
             val line = palette.lineGlyphs
-            views.setImageViewResource(
-                R.id.widget_toggle,
-                when {
-                    snapshot.isPlaying && line -> R.drawable.ic_widget_pause_line
-                    snapshot.isPlaying -> R.drawable.ic_widget_pause
-                    line -> R.drawable.ic_widget_play_line
-                    else -> R.drawable.ic_widget_play
-                },
-            )
+            // The 2×2 draws its glyph into the disc (see [MediaWidgetStyle.playDisc]);
+            // its toggle view is only the button's touch target there.
+            views.setImageViewResource(R.id.widget_toggle, if (kind == Kind.SQUARE) 0 else toggleGlyph(snapshot, palette))
             views.setContentDescription(
                 R.id.widget_toggle,
                 context.getString(if (snapshot.isPlaying) R.string.widget_pause else R.string.widget_play),
@@ -307,6 +302,7 @@ abstract class MediaWidget : AppWidgetProvider() {
 
             if (snapshot.hasTrack) {
                 views.setImageAlpha(R.id.widget_toggle, ALPHA_ENABLED)
+                views.setImageAlpha(R.id.widget_toggle_bg, ALPHA_ENABLED)
                 views.setOnClickPendingIntent(R.id.widget_toggle, action(context, MediaWidgetActions.ACTION_TOGGLE))
                 if (hasTransport) {
                     views.setImageAlpha(R.id.widget_previous, if (snapshot.hasPrevious) ALPHA_ENABLED else ALPHA_DISABLED)
@@ -337,8 +333,20 @@ abstract class MediaWidget : AppWidgetProvider() {
                     views.setImageAlpha(button, ALPHA_DISABLED)
                     views.setOnClickPendingIntent(button, open)
                 }
+                if (kind == Kind.SQUARE) views.setImageAlpha(R.id.widget_toggle_bg, ALPHA_DISABLED)
             }
             return views
+        }
+
+        /** Play or pause, solid or Neon's outline. */
+        private fun toggleGlyph(snapshot: MediaWidgetSnapshot, palette: MediaWidgetStyle.Palette): Int {
+            val line = palette.lineGlyphs
+            return when {
+                snapshot.isPlaying && line -> R.drawable.ic_widget_pause_line
+                snapshot.isPlaying -> R.drawable.ic_widget_pause
+                line -> R.drawable.ic_widget_play_line
+                else -> R.drawable.ic_widget_play
+            }
         }
 
         private fun action(context: Context, action: String) = MediaWidgetActions.pendingIntent(context, action)

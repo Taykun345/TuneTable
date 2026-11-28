@@ -151,7 +151,17 @@ internal object MediaWidgetStyle {
     }
 
     /** The play button's disc: a fill, a gradient, or Neon's ring. */
-    fun playDisc(p: Palette, sizeDp: Int, density: Float): Bitmap {
+    fun playDisc(
+        p: Palette,
+        sizeDp: Int,
+        density: Float,
+        /**
+         * The play or pause glyph, drawn into the disc itself, dead centre.
+         * The 2×2's button changes size with the widget, and a glyph laid over
+         * the disc as a separate view drifted off its middle as it did.
+         */
+        glyph: android.graphics.drawable.Drawable? = null,
+    ): Bitmap {
         val px = (sizeDp * density).roundToInt().coerceAtLeast(1)
         val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
@@ -170,8 +180,18 @@ internal object MediaWidgetStyle {
             paint.shader = LinearGradient(0f, 0f, px.toFloat(), px.toFloat(), p.playFrom, p.playTo, Shader.TileMode.CLAMP)
             canvas.drawCircle(c, c, c, paint)
         }
+        glyph?.mutate()?.let { icon ->
+            icon.setTint(p.playGlyph)
+            val half = (px * GLYPH_SHARE / 2f).roundToInt()
+            val centre = px / 2
+            icon.setBounds(centre - half, centre - half, centre + half, centre + half)
+            icon.draw(canvas)
+        }
         return out
     }
+
+    /** How much of the disc's width the baked-in glyph takes. */
+    private const val GLYPH_SHARE = 0.5f
 
     /**
      * The 2×2's cover with its lower half faded into the card's colour, so
