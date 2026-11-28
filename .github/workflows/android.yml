@@ -15,7 +15,7 @@ name: Release
 #   KEYSTORE_PASSWORD  its store password
 #   KEY_ALIAS          tunetable
 #   KEY_PASSWORD       its key password
-# Optional, as in BitChord: LASTFM_API_KEY, LASTFM_SECRET, LISTEN_TOGETHER_SERVER.
+# Optional, as in TuneTable: LASTFM_API_KEY, LASTFM_SECRET, LISTEN_TOGETHER_SERVER.
 
 on:
   workflow_dispatch:
@@ -71,7 +71,7 @@ jobs:
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version=$(sed -n 's/^extra\["bitchordVersionName"\] = "\(.*\)"$/\1/p' build.gradle.kts)
+          version=$(sed -n 's/^extra\["tunetableVersionName"\] = "\(.*\)"$/\1/p' build.gradle.kts)
           echo "App version: $version"
           if [ "v$version" != "$TAG" ]; then
             echo "::error::Tag $TAG does not match the app's version v$version at ${{ inputs.ref }}."
