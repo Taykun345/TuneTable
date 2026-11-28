@@ -93,7 +93,7 @@ abstract class MediaWidget : AppWidgetProvider() {
         MINI(MediaWidgetMini::class.java, R.layout.widget_styled_mini, 110, 40, 34, capsule = true),
         PILL(MediaWidgetPill::class.java, R.layout.widget_styled_pill, 250, 40, 38, capsule = true),
         SQUARE(MediaWidgetSquare::class.java, R.layout.widget_styled_square, 110, 110, 46, capsule = false),
-        WIDE(MediaWidgetWide::class.java, R.layout.widget_styled_wide, 250, 110, 52, capsule = false),
+        WIDE(MediaWidgetWide::class.java, R.layout.widget_styled_wide, 250, 110, 50, capsule = false),
         LARGE(MediaWidgetLarge::class.java, R.layout.widget_styled_large, 250, 250, 72, capsule = false),
         ;
 
@@ -102,8 +102,11 @@ abstract class MediaWidget : AppWidgetProvider() {
             MINI, PILL -> 40 to 40
             // The whole widget, whatever size it is dragged to.
             SQUARE -> widthDp to heightDp
-            // Fills the card's height inside its 12dp padding, square.
-            WIDE -> (heightDp - 24).coerceAtLeast(40).let { it to it }
+            // Square, as tall as the card allows inside its 12dp padding — but
+            // never so wide that the controls beside it (like, previous, play
+            // and next: 174dp, plus the 14dp gap) lose room and get squeezed.
+            // The layout sizes the cover from the bitmap.
+            WIDE -> minOf(heightDp - 24, widthDp - 24 - 14 - WIDE_CONTROLS_DP).coerceAtLeast(40).let { it to it }
             // Whatever the 16dp padding, the track (about 40dp) and the
             // controls row (72dp), with their 12dp gaps, leave.
             // Whatever the 16dp padding, the track (one line each of title
@@ -407,6 +410,9 @@ abstract class MediaWidget : AppWidgetProvider() {
 
         private const val RENDER_TIMEOUT_MS = 8_000L
         private const val BROADCAST_BUDGET_MS = 8_000L
+
+        /** The 4×2's row of controls: like 40, previous 42, play 50, next 42. */
+        private const val WIDE_CONTROLS_DP = 174
 
         /** A line of text's height as a share of its size, for the fonts these layouts use. */
         private const val TEXT_LINE_HEIGHT = 1.2f
