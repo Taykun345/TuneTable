@@ -1539,4 +1539,5 @@
     <string name="vinyl_warmth_hint">Rounds off the highs and warms the tone, as a record does</string>
     <string name="vinyl_wobble">Wobble</string>
     <string name="vinyl_wobble_hint">The faint drift of a turntable or tape</string>
+    <string name="jump_back_in">Jump back in</string>
 </resources>
