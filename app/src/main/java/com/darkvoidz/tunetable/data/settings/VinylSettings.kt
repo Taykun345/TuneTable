@@ -25,6 +25,9 @@ data class VinylAmounts(
  * its own preferences file and pushed straight to [VinylSound], which the
  * audio thread reads.
  */
+/** How fast Lo-fi plays a song: slowed, and as much lower in pitch. */
+const val LOFI_SPEED = 0.9f
+
 object VinylSettings {
     val preset = MutableStateFlow(VinylPreset.OFF)
     val amounts = MutableStateFlow(VinylAmounts())
@@ -53,13 +56,15 @@ object VinylSettings {
     fun presetAmounts(p: VinylPreset): VinylAmounts = when (p) {
         VinylPreset.OFF -> VinylAmounts()
         VinylPreset.LIGHT -> VinylAmounts(crackle = 0.15f, warmth = 0.3f, wobble = 0.05f)
-        VinylPreset.CLASSIC -> VinylAmounts(crackle = 0.35f, warmth = 0.55f, wobble = 0.15f)
+        // A record in a room: crackle and warmth with a light, small-room
+        // reverb around it — a breath of the space, far short of Lo-fi's.
+        VinylPreset.CLASSIC -> VinylAmounts(crackle = 0.35f, warmth = 0.55f, wobble = 0.15f, echo = 0.22f)
         VinylPreset.WORN -> VinylAmounts(crackle = 0.7f, warmth = 0.75f, wobble = 0.35f, muffle = 0.25f, grit = 0.1f)
-        // Slowed + reverb: 0.85x and as much lower (about 2.8 semitones), a big
+        // Slowed + reverb: 0.9x and as much lower (about 1.8 semitones), a big
         // soft room, the highs eased off to about 8 kHz, a touch of warmth
         // and tape drift, a whisper of crackle and no grit — the smoothness
         // is the point.
-        VinylPreset.LOFI -> VinylAmounts(crackle = 0.12f, warmth = 0.35f, wobble = 0.12f, muffle = 0.45f, echo = 0.65f, grit = 0f, speed = 0.85f)
+        VinylPreset.LOFI -> VinylAmounts(crackle = 0.12f, warmth = 0.35f, wobble = 0.12f, muffle = 0.45f, echo = 0.65f, grit = 0f, speed = LOFI_SPEED)
         VinylPreset.CUSTOM -> customAmounts
     }
 
@@ -79,6 +84,16 @@ object VinylSettings {
             grit = prefs.getFloat("grit", 0f),
             speed = prefs.getFloat("speed", 1f),
         )
+        // Presets retuned since they were saved: a sound still exactly as an
+        // earlier version's preset made it follows the preset to its new
+        // settings. One the listener has adjusted is left alone.
+        when (preset.value) {
+            VinylPreset.LIGHT, VinylPreset.CLASSIC, VinylPreset.WORN -> amounts.value = presetAmounts(preset.value)
+            VinylPreset.LOFI -> if (amounts.value.speed == 0.85f && amounts.value.echo == 0.65f) {
+                amounts.value = presetAmounts(VinylPreset.LOFI)
+            }
+            else -> Unit
+        }
         customAmounts = if (prefs.contains("custom_crackle")) {
             VinylAmounts(
                 crackle = prefs.getFloat("custom_crackle", 0f),

@@ -61,7 +61,7 @@ import com.darkvoidz.tunetable.ui.theme.accentFill
 import kotlin.math.roundToInt
 
 /** Speed the 33⅓ setting plays at: Lo-fi's slowed tempo. 45 is the record's own speed. */
-private const val SLOW_SPEED = 0.85f
+private const val SLOW_SPEED = com.darkvoidz.tunetable.data.settings.LOFI_SPEED
 
 /** How far a finger drags, in pixels, to turn a knob from empty to full. */
 private const val KNOB_DRAG_RANGE_PX = 420f
