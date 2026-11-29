@@ -264,6 +264,7 @@ fun SettingsScreen(
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
     val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val turntableMode by AppSettings.turntableMode.collectAsStateWithLifecycle()
     val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
@@ -1207,6 +1208,21 @@ fun SettingsScreen(
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
             // honour it — see [fullBleedArtworkAvailable].
+            val turntableTitle = stringResource(R.string.turntable_mode)
+            row(turntableTitle, "record", "vinyl", "player") {
+                SettingsRow(
+                    icon = SfIcons.Reorder,
+                    title = turntableTitle,
+                    subtitle = stringResource(R.string.turntable_mode_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = turntableMode,
+                            onCheckedChange = AppSettings::setTurntableMode,
+                        )
+                    },
+                    onClick = { AppSettings.setTurntableMode(!turntableMode) },
+                )
+            }
             if (fullBleedArtworkAvailable(windowWidth)) {
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
                 row(fullScreenCoverArtTitle, "artwork", "player") {

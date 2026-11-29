@@ -2166,6 +2166,17 @@ fun NowPlayingScreen(
         }
     }
     val docking: () -> Boolean = { dockT() < 1f }
+    // Turntable mode: the record is drawn over the sleeve's slot while the
+    // player is fully open, and gives way to the ordinary sleeve as a panel
+    // opens or the player docks, so every one of those moves works as before.
+    val turntableSetting by PlayerSettings.turntableMode.collectAsStateWithLifecycle()
+    val turntableOn = turntableSetting && !videoMode && !heroMode && !landscape
+    val turntableShown: () -> Float = {
+        if (!turntableOn) 0f else {
+            val t = dockT()
+            ((1f - p() * 3f).coerceIn(0f, 1f) * ((t - 0.6f) / 0.4f).coerceIn(0f, 1f))
+        }
+    }
     // The same, for composition: derived, so it recomposes the player twice a
     // trip — as the sheet leaves fully open and as it gets back — rather than
     // on each frame between.
@@ -3791,6 +3802,8 @@ fun NowPlayingScreen(
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = swipeSettle.value * (1f - p()) * (1f - share) * t
+                                    // Under the turntable, while it is up.
+                                    if (turntableOn) alpha = 1f - turntableShown()
                                 }
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
@@ -4116,6 +4129,20 @@ fun NowPlayingScreen(
                             // Measured stats stay on the sleeve's bottom centre. They
                             // fade away with Spotify's lower control deck rather than
                             // following the compact credits to the bottom edge.
+                            if (turntableOn) {
+                                WhileShown({ !collapsePastHalf }) {
+                                    TurntableDeck(
+                                        coverUrl = remoteArt,
+                                        isPlaying = isPlaying,
+                                        position = position,
+                                        durationMs = durationMs,
+                                        onSeek = onSeek,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer { alpha = turntableShown() },
+                                    )
+                                }
+                            }
                             WhileShown({ !collapsePastHalf }) {
                                 SleeveNerdStats(
                                     song = song,

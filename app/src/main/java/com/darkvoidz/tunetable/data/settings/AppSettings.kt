@@ -666,6 +666,9 @@ object AppSettings {
      */
     val fullBleedArtwork = MutableStateFlow(false)
 
+    /** The player's cover as a record on a turntable — see TurntableDeck. */
+    val turntableMode = MutableStateFlow(false)
+
     /**
      * The album and playlist page's answer to [fullBleedArtwork]: the sleeve
      * runs edge to edge off the top of the screen and dissolves into the page
@@ -1177,6 +1180,7 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, false)
+        turntableMode.value = prefs.getBoolean(KEY_TURNTABLE_MODE, false)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, true)
         // The retired Mesh and Legacy themes (and no choice at all) follow the app.
@@ -1884,6 +1888,11 @@ object AppSettings {
         prefs.edit().putString(KEY_SIGNATURE_API_URL, normalized).apply()
     }
 
+    fun setTurntableMode(value: Boolean) {
+        turntableMode.value = value
+        prefs.edit().putBoolean(KEY_TURNTABLE_MODE, value).apply()
+    }
+
     fun setFullBleedArtwork(value: Boolean) {
         fullBleedArtwork.value = value
         prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
@@ -2521,6 +2530,7 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
+    private const val KEY_TURNTABLE_MODE = "turntable_mode"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
     private const val KEY_PLAYER_THEME = "player_theme"

@@ -1562,6 +1562,8 @@
     <string name="drive_over_cellular_subtitle">כשכבוי, סנכרונים אוטומטיים ממתינים ל-Wi-Fi</string>
 
     <!-- Not yet translated: shown in English until a translation is added. -->
+    <string name="turntable_mode">Turntable mode</string>
+    <string name="turntable_mode_subtitle">The cover spins as a record, with a tonearm that follows the song. Drag the record to scrub.</string>
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
     <string name="widget_large_label">Now playing 4×4</string>
