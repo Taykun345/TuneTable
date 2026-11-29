@@ -208,8 +208,14 @@ private const val MAX_ARTIST_SONGS = 20
 private const val SONGS_PER_COLUMN = 4
 private const val ARTIST_ROW_MAX_ITEMS = 5
 
-/** The artist photo, very slightly taller than it is wide. */
-private const val ARTIST_PHOTO_RATIO = 0.95f
+/**
+ * The artist photo's width over its height: a fifth taller than it is wide,
+ * so the photo carries a good way down the page before the name.
+ */
+private const val ARTIST_PHOTO_RATIO = 0.83f
+
+/** ...and the most of the window's height it may take. */
+private const val ARTIST_PHOTO_MAX_HEIGHT = 0.66f
 
 /** The framed sleeve on a release page, as a fraction of the page width. */
 private const val SLEEVE_FRACTION = 0.76f
@@ -222,11 +228,18 @@ private val SLEEVE_SHADOW = 18.dp
 
 /**
  * The tallest a full-bleed sleeve may be, as a fraction of the page's height.
- * A square the page's width that would stand taller than this — a landscape
+ * A banner the page's width that would stand taller than this — a landscape
  * window, a wide tablet — keeps the framed sleeve, so the title is never
  * pushed off the bottom of the screen.
  */
-private const val FULL_BLEED_MAX_HEIGHT = 0.62f
+private const val FULL_BLEED_MAX_HEIGHT = 0.71f
+
+/**
+ * A full-bleed sleeve's height over its width: a little taller than the
+ * square cover, so the artwork reaches further down the page. The cover is
+ * cropped a touch at its sides to fill it.
+ */
+private const val FULL_BLEED_HEIGHT_RATIO = 1.15f
 
 /** How much of a full-bleed sleeve's foot dissolves into the page — the player's banner's share. */
 private const val FULL_BLEED_FADE_FRACTION = 0.42f
@@ -571,9 +584,9 @@ fun DetailScreen(
                 // Capping against the window's own height is what keeps the ratio's
                 // math honest once the width it's fed is no longer guaranteed to be
                 // the narrow one it was written for.
-                val artHeight = (maxWidth / ARTIST_PHOTO_RATIO).coerceAtMost(maxHeight * 0.6f)
+                val artHeight = (maxWidth / ARTIST_PHOTO_RATIO).coerceAtMost(maxHeight * ARTIST_PHOTO_MAX_HEIGHT)
                 val sleeveSize = (maxWidth * SLEEVE_FRACTION).coerceAtMost(maxHeight * SLEEVE_MAX_HEIGHT)
-                val fullBleedSleeve = fullBleedArtwork && maxWidth <= maxHeight * FULL_BLEED_MAX_HEIGHT
+                val fullBleedSleeve = fullBleedArtwork && maxWidth * FULL_BLEED_HEIGHT_RATIO <= maxHeight * FULL_BLEED_MAX_HEIGHT
                 // A folder's grid view: the same column count the Library's
                 // "Show all" grids reach at this width.
                 val gridColumns = libraryGrid(maxWidth - PAGE_GUTTER * 2).columns
@@ -1022,7 +1035,7 @@ private fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f),
+                    .aspectRatio(1f / FULL_BLEED_HEIGHT_RATIO),
             ) {
                 var canvasCover by remember(canvas) { mutableStateOf(0f) }
                 AsyncImage(
