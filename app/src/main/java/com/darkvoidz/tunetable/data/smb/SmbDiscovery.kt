@@ -209,6 +209,8 @@ object SmbDiscovery {
         if (b.int == 0) return emptyList() // container
         val count = b.int
         if (b.int == 0 || count == 0) return emptyList() // buffer
+        // A count or length the stub cannot hold is a broken reply, not an allocation to try.
+        if (count !in 0..stub.size / 12) throw SmbConnection.SmbException("The server's share list is malformed")
         b.int // max count
         class Entry(val name: Int, val type: Int, val remark: Int)
         val entries = List(count) { Entry(b.int, b.int, b.int) }
@@ -226,6 +228,7 @@ object SmbDiscovery {
         b.int // max count
         b.int // offset
         val chars = b.int
+        if (chars !in 0..b.remaining() / 2) throw SmbConnection.SmbException("The server's share list is malformed")
         val bytes = ByteArray(chars * 2).also(b::get)
         if ((chars * 2) % 4 != 0) b.position(b.position() + 2)
         return String(bytes, Charsets.UTF_16LE).trimEnd('\u0000')

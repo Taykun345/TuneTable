@@ -74,7 +74,7 @@ object Lan {
     private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
 
     /** The Wi-Fi or Ethernet network this phone is on, with its IPv4 address. */
-    class Link(val network: Network?, val address: Inet4Address, val prefix: Int, val vpn: Boolean) {
+    class Link(val network: Network?, val address: Inet4Address, val prefix: Int) {
         val broadcast: InetAddress get() = toAddress(toInt(address) or ((1L shl (32 - prefix)) - 1).toInt())
 
         /** Every other host worth knocking on: the subnet, or the phone's /24 of a bigger one. */
@@ -87,15 +87,16 @@ object Lan {
     fun link(): Link? {
         if (!::app.isInitialized) return null
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
-        val vpn = cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         for (network in cm.allNetworks) {
             val caps = cm.getNetworkCapabilities(network) ?: continue
+            // A VPN reports the transports of the network under it as well as its own.
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
                 !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             ) continue
             val linkAddress = cm.getLinkProperties(network)?.linkAddresses
                 ?.firstOrNull { it.address is Inet4Address } ?: continue
-            return Link(network, linkAddress.address as Inet4Address, linkAddress.prefixLength, vpn)
+            return Link(network, linkAddress.address as Inet4Address, linkAddress.prefixLength)
         }
         return null
     }
@@ -139,7 +140,9 @@ object Lan {
                 val out = ByteArrayOutputStream()
                 val input = socket.getInputStream()
                 val buffer = ByteArray(8192)
-                while (out.size() < MAX_BODY) {
+                // Until the server closes, or the reply is whole: not every
+                // device's server honours Connection: close.
+                while (out.size() < MAX_BODY && !isComplete(out.toByteArray())) {
                     val read = input.read(buffer)
                     if (read < 0) break
                     out.write(buffer, 0, read)
@@ -147,6 +150,16 @@ object Lan {
                 return parseResponse(out.toByteArray())
             }
         }
+    }
+
+    /** Whether [bytes] hold a whole reply by its Content-Length or final chunk. */
+    internal fun isComplete(bytes: ByteArray): Boolean {
+        val text = String(bytes, Charsets.ISO_8859_1)
+        val split = text.indexOf("\r\n\r\n").takeIf { it >= 0 } ?: return false
+        val head = text.substring(0, split).lowercase().split("\r\n")
+        if (head.any { it.startsWith("transfer-encoding:") && "chunked" in it }) return text.endsWith("0\r\n\r\n")
+        val length = head.firstOrNull { it.startsWith("content-length:") }?.substringAfter(':')?.trim()?.toIntOrNull() ?: return false
+        return bytes.size - split - 4 >= length
     }
 
     internal fun parseResponse(bytes: ByteArray): Response {
@@ -164,7 +177,7 @@ object Lan {
             while (at < body.size) {
                 val lineEnd = (at until body.size - 1).firstOrNull { body[it] == '\r'.code.toByte() && body[it + 1] == '\n'.code.toByte() } ?: break
                 val size = String(body, at, lineEnd - at, Charsets.ISO_8859_1).substringBefore(';').trim().toIntOrNull(16) ?: break
-                if (size == 0) break
+                if (size <= 0) break
                 val start = lineEnd + 2
                 decoded.write(body, start, minOf(size, body.size - start))
                 at = start + size + 2

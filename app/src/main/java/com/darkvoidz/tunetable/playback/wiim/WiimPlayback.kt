@@ -55,6 +55,11 @@ class WiimPlayback(
     /** The player's own source chain, uncached. */
     private val streams: () -> DataSource.Factory?,
     private val say: (Int) -> Unit,
+    /**
+     * Lets go of whichever other receiver is the speaker; for one that cannot
+     * hand back to the phone at once (Cast), what it was doing: (playing, position).
+     */
+    private val takeOver: () -> Pair<Boolean, Long>?,
 ) : RemoteSpeaker {
 
     class Source(val spec: DataSpec, val mimeType: String)
@@ -117,8 +122,13 @@ class WiimPlayback(
             WiimController.onSession(null)
             return
         }
-        val wasPlaying = if (active) wantsPlay else player.playWhenReady && player.playbackState != Player.STATE_ENDED
-        val position = if (active) positionMs else player.currentPosition.coerceAtLeast(0L)
+        val handed = if (active) null else takeOver()
+        val wasPlaying = when {
+            active -> wantsPlay
+            handed != null -> handed.first
+            else -> player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        }
+        val position = if (active) positionMs else handed?.second ?: player.currentPosition.coerceAtLeast(0L)
         device?.let { old -> send(old, "setPlayerCmd:stop") }
         device = target
         active = true
@@ -177,13 +187,16 @@ class WiimPlayback(
             localPlayer()?.currentMediaItem?.let { load(it, 0L, play = true) }
             return
         }
-        command("setPlayerCmd:resume")
+        // Mid-load the speaker is not playing yet: what it does once it is is decided in onStatus.
+        if (loading) pendingPause = false else device?.let { send(it, "setPlayerCmd:resume") }
+        sink?.onRemotePlaybackChanged()
     }
 
     override fun pause() {
         if (!active) return
         wantsPlay = false
-        command("setPlayerCmd:pause")
+        if (loading) pendingPause = true else device?.let { send(it, "setPlayerCmd:pause") }
+        sink?.onRemotePlaybackChanged()
     }
 
     override fun seekTo(positionMs: Long) {
@@ -253,6 +266,8 @@ class WiimPlayback(
             if (loadGeneration != generation || !active) return@launch
             val sent = url != null && withContext(Dispatchers.IO) { WiimController.command(target, "setPlayerCmd:play:$url") } != null
             if (loadGeneration != generation || !active) return@launch
+            // The wait for it to start runs from here, not from before the track was resolved.
+            loadStartedAt = SystemClock.elapsedRealtime()
             if (!sent) {
                 loading = false
                 wantsPlay = false
@@ -456,7 +471,7 @@ class WiimPlayback(
                     ds.open(source.spec.buildUpon().setPosition(source.spec.position + start).setLength(C.LENGTH_UNSET.toLong()).build())
                 }
                 val total = if (opened == C.LENGTH_UNSET.toLong()) -1L else start + opened
-                if (total < 0 && start > 0) return out.reply("416 Range Not Satisfiable")
+                if (start > 0 && (total < 0 || start >= total)) return out.reply("416 Range Not Satisfiable")
                 val end = if (total < 0) -1L else minOf(range?.second ?: (total - 1), total - 1)
                 val head = StringBuilder()
                     .append(if (range != null && total >= 0) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")

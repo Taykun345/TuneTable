@@ -199,7 +199,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // One speaker at a time: a receiver lets go first, quietly, and the
         // watch picks the queue up from where the phone's player is.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
-        if (WiimController.state.value.casting) WiimController.disconnect(resumeHere = false)
+        // The WiiM hands back at once, so the watch starts from where it was, playing if it was.
+        if (WiimController.state.value.casting) WiimController.disconnect(resumeHere = true)
         WearBridge.selectWatchOutput()
     }
 

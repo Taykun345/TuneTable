@@ -23,6 +23,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import java.net.Inet4Address
 
 /**
  * WiiM and other LinkPlay speakers on this network: which there are, and which
@@ -68,7 +69,6 @@ object WiimController {
 
     private fun init(context: Context) {
         if (prefs != null) return
-        Lan.init(context)
         prefs = context.applicationContext.getSharedPreferences("wiim", Context.MODE_PRIVATE).also { p ->
             runCatching { Json.decodeFromString<List<Device>>(p.getString(KEY_DEVICES, null) ?: "[]") }
                 .getOrDefault(emptyList())
@@ -107,7 +107,10 @@ object WiimController {
             }
             known.values.forEach { candidates.trySend(it.address) }
             launch {
-                Lan.browse("_linkplay._tcp").collect { (_, address) -> address.hostAddress?.let(candidates::trySend) }
+                // IPv4 only: the relay is on this phone's IPv4 address and lets in the speaker's alone.
+                Lan.browse("_linkplay._tcp").collect { (_, address) ->
+                    if (address is Inet4Address) address.hostAddress?.let(candidates::trySend)
+                }
             }
             launch {
                 while (true) {

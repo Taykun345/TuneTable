@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable
 
+import com.darkvoidz.tunetable.data.smb.SmbConnection
 import com.darkvoidz.tunetable.data.smb.SmbDiscovery
 import com.darkvoidz.tunetable.data.smb.SmbDiscovery.Host
 import org.junit.Assert.assertEquals
@@ -70,6 +71,16 @@ class SmbDiscoveryTest {
         val two = pdu(stub.copyOfRange(20, stub.size), last = true)
         assertNull(SmbDiscovery.rpcStub(one))
         assertEquals(listOf("Music", "Video"), SmbDiscovery.parseShareEnum(SmbDiscovery.rpcStub(one + two)!!))
+    }
+
+    @Test
+    fun `a share list with an impossible count or length is refused, not allocated`() {
+        val stub = shareEnumStub(listOf("Music" to 0))
+        val hugeCount = stub.copyOf().also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(12, Int.MAX_VALUE) }
+        assertTrue(runCatching { SmbDiscovery.parseShareEnum(hugeCount) }.exceptionOrNull() is SmbConnection.SmbException)
+        // The name's character count: after 6 header ints, one 12-byte entry, then max count and offset.
+        val hugeName = stub.copyOf().also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(24 + 12 + 8, 0x40000000) }
+        assertTrue(runCatching { SmbDiscovery.parseShareEnum(hugeName) }.exceptionOrNull() is SmbConnection.SmbException)
     }
 
     @Test

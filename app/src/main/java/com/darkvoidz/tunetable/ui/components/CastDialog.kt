@@ -135,7 +135,7 @@ fun CastDialog(
                             if (!device.connected) {
                                 haptics.play(Haptic.Select)
                                 picked = true
-                                if (wiim.casting) WiimController.disconnect(resumeHere = false)
+                                // The WiiM hands over once the receiver is up — see CastPlayback.
                                 CastController.connect(device.id)
                             }
                         },
@@ -150,7 +150,7 @@ fun CastDialog(
                             if (!device.connected) {
                                 haptics.play(Haptic.Select)
                                 picked = true
-                                if (cast.casting) CastController.disconnect(resumeHere = false)
+                                // Takes over from a receiver or the watch itself — see WiimPlayback.start.
                                 WiimController.connect(device.id)
                             }
                         },

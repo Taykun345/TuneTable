@@ -31,6 +31,19 @@ class WiimLanTest {
             "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\n{\"a\"\r\n3\r\n:1}\r\n0\r\n\r\n".toByteArray(),
         )
         assertEquals("{\"a\":1}", chunked.body)
+        // A negative chunk size ends the body instead of throwing.
+        assertEquals("", Lan.parseResponse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n-5\r\nabc".toByteArray()).body)
+    }
+
+    @Test
+    fun `a reply is whole by its length or last chunk, whether or not the server closes`() {
+        assertFalse(Lan.isComplete("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n".toByteArray()))
+        assertFalse(Lan.isComplete("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nabc".toByteArray()))
+        assertTrue(Lan.isComplete("HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nabcde".toByteArray()))
+        assertFalse(Lan.isComplete("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n".toByteArray()))
+        assertTrue(Lan.isComplete("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n".toByteArray()))
+        // No length at all: only the server closing ends it.
+        assertFalse(Lan.isComplete("HTTP/1.1 200 OK\r\n\r\nabc".toByteArray()))
     }
 
     @Test

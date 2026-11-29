@@ -832,6 +832,8 @@ class PlaybackService : MediaLibraryService() {
         localPlayer = { player },
         resolve = ::resolveForCast,
         say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
+        // The WiiM plays on until the receiver is up, then hands over what it was doing.
+        takeOver = { wiimPlayback.takeIf { it.active }?.let { wiim -> (wiim.playWhenReady to wiim.positionMs).also { wiim.release() } } },
     )
 
     /**
@@ -844,7 +846,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** A WiiM speaker, reading each track from this phone. See [WiimPlayback]. */
-    private val wiimPlayback by lazy {
+    private val wiimPlayback: WiimPlayback by lazy {
         WiimPlayback(
             app = applicationContext,
             scope = scope,
@@ -852,6 +854,17 @@ class PlaybackService : MediaLibraryService() {
             source = ::wiimSource,
             streams = { wiimStreams },
             say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
+            takeOver = {
+                // The watch hands back to the phone at once; Cast only when its
+                // session has ended, long after the speaker has read the phone's player.
+                if (watchSpeaker.active) WearBridge.leaveWatchOutput()
+                castPlayback.takeIf { it.active }?.let { cast ->
+                    (cast.playWhenReady to cast.positionMs).also {
+                        cast.release()
+                        CastController.disconnect(resumeHere = false)
+                    }
+                }
+            },
         )
     }
     @Volatile private var wiimStreams: DataSource.Factory? = null
@@ -2140,7 +2153,7 @@ class PlaybackService : MediaLibraryService() {
         val uri = item.localConfiguration?.uri ?: return@withContext null
         val local = uri.scheme == "content" || uri.scheme == "file"
         val mime = (if (local) contentResolver.getType(uri) else null) ?: CastPlayback.mimeTypeOf(uri)
-        val videoId = (if (uri.isHierarchical) uri.getQueryParameter("v") else null)
+        val videoId = (if (uri.scheme == "tunetable" && uri.host == "watch") uri.getQueryParameter("v") else null)
             ?: item.mediaId.takeIf { local && "webm" in mime && Downloads.saved.value.containsKey(it) }
         if (videoId == null) return@withContext WiimPlayback.Source(DataSpec(uri), mime)
         val stream = StreamResolver.resolveForDownload(videoId, StreamResolver.maxKbps(), requireM4a = true)
