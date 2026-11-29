@@ -1,0 +1,9 @@
+title: TuneTable
+description: A free, open-source music player for Android, with a look you set yourself.
+exclude:
+  - releases
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
