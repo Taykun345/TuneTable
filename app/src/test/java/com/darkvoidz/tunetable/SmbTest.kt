@@ -82,6 +82,32 @@ class SmbTest {
     }
 
     @Test
+    fun domainAccountsSplitOnTheBackslashOnly() {
+        val domain = SmbConnection.authFor("OFFICE\\anna", "pw")
+        assertEquals("anna", domain.username)
+        assertEquals("OFFICE", domain.domain)
+        // A Microsoft account is a whole user name, not a domain.
+        val upn = SmbConnection.authFor("anna@outlook.com", "pw")
+        assertEquals("anna@outlook.com", upn.username)
+        assertEquals("", upn.domain)
+    }
+
+    @Test
+    fun testingAServerLeavesTheLiveConfigurationAlone() {
+        SmbAuth.update("nas", "Music", "", "", "")
+        try {
+            val result = kotlinx.coroutines.runBlocking {
+                com.darkvoidz.tunetable.data.smb.SmbClient.testConnection("127.0.0.1:1", "Other", "", "", "")
+            }
+            assertTrue(result.isFailure)
+            assertEquals("nas", SmbAuth.host)
+            assertEquals("Music", SmbAuth.share)
+        } finally {
+            SmbAuth.update("", "", "", "", "")
+        }
+    }
+
+    @Test
     fun relativePath_stripsHostAndShare() {
         assertEquals(
             "Album/song.mp3",

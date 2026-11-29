@@ -53,22 +53,44 @@ object SmbConnection {
         val host = SmbAuth.host
         val shareName = SmbAuth.share
         require(host.isNotBlank() && shareName.isNotBlank()) { "SMB is not configured" }
+        val (newClient, session) = session(host, SmbAuth.port, SmbAuth.username, SmbAuth.password)
+        try {
+            val diskShare = session.connectShare(shareName) as? DiskShare
+                ?: throw SmbException("\"$shareName\" is not a file share")
+            client = newClient
+            connection = session.connection
+            share = diskShare
+            return diskShare
+        } catch (e: Throwable) {
+            runCatching { newClient.close() }
+            throw e
+        }
+    }
+
+    /**
+     * A signed-in session on a server, of the caller's own: closing the client
+     * ends it. Nothing here touches the pooled one, so trying a server out
+     * never disturbs the library that is playing. A host saved by name is
+     * found where it is now — see [SmbDiscovery.addressFor].
+     */
+    fun session(host: String, port: Int, username: String, password: String, timeoutSeconds: Long = 20): Pair<SMBClient, Session> {
         val config = SmbConfig.builder()
-            .withTimeout(20, TimeUnit.SECONDS)
+            .withTimeout(timeoutSeconds, TimeUnit.SECONDS)
             .withReadTimeout(30, TimeUnit.SECONDS)
             .withWriteTimeout(30, TimeUnit.SECONDS)
             .withTransactTimeout(30, TimeUnit.SECONDS)
             .build()
         val newClient = SMBClient(config)
         try {
-            val newConnection = newClient.connect(host, SmbAuth.port)
-            val session: Session = newConnection.authenticate(authFor(SmbAuth.username, SmbAuth.password))
-            val diskShare = session.connectShare(shareName) as? DiskShare
-                ?: throw SmbException("\"$shareName\" is not a file share")
-            client = newClient
-            connection = newConnection
-            share = diskShare
-            return diskShare
+            val address = SmbDiscovery.addressFor(host)
+            val newConnection = try {
+                newClient.connect(address, port)
+            } catch (e: IOException) {
+                // smbj speaks SMB2 and up; an SMB1-only server just fails to negotiate.
+                if (SmbDiscovery.isSmb1Only(address, port)) throw Smb1OnlyException()
+                throw e
+            }
+            return newClient to newConnection.authenticate(authFor(username, password))
         } catch (e: Throwable) {
             runCatching { newClient.close() }
             throw e
@@ -81,12 +103,17 @@ object SmbConnection {
      * the session as null (Samba) - hierynomus/smbj#872. Guest sends a real
      * NTLMv2 exchange and lands on the guest path smbj handles.
      */
-    internal fun authFor(username: String, password: String): AuthenticationContext =
-        if (username.isBlank() && password.isBlank()) {
-            AuthenticationContext.guest()
-        } else {
-            AuthenticationContext(username, password.toCharArray(), "")
-        }
+    internal fun authFor(username: String, password: String): AuthenticationContext {
+        if (username.isBlank() && password.isBlank()) return AuthenticationContext.guest()
+        // DOMAIN\user names an account in a domain. user@domain is left whole:
+        // NTLM takes it as is, and a Microsoft account signs in that way.
+        val user = username.trim()
+        val domain = user.substringBefore('\\', "")
+        return AuthenticationContext(user.substringAfter('\\'), password.toCharArray(), domain)
+    }
 
-    class SmbException(message: String) : IOException(message)
+    open class SmbException(message: String) : IOException(message)
+
+    /** The server speaks only SMB1, which smbj (and so this app) cannot. */
+    class Smb1OnlyException : SmbException("This server only supports SMB1")
 }
