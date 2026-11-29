@@ -209,7 +209,15 @@ private fun CrateBody(
     onTogglePause: () -> Unit,
 ) {
     var started by remember { mutableStateOf<String?>(null) }
-    var index by remember { mutableIntStateOf(0) }
+    // Where you were in the crate, kept for the whole session: opening an
+    // album leaves this page, and coming back used to start from the top.
+    var index by remember(items) {
+        mutableIntStateOf(if (CrateMemory.forItems == items.map { it.browseId }) CrateMemory.index else 0)
+    }
+    LaunchedEffect(index, items) {
+        CrateMemory.forItems = items.map { it.browseId }
+        CrateMemory.index = index
+    }
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val current = items[index.coerceIn(0, items.lastIndex)]
@@ -469,7 +477,7 @@ fun RecordShelfPage(
             Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp).height(150.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
                     shelf.forEach { entry ->
@@ -522,7 +530,7 @@ private fun Spine(entry: RankedEntry, raised: Boolean, onClick: () -> Unit, modi
         Text(
             entry.title.uppercase(),
             color = Color.White,
-            fontSize = 10.sp,
+            fontSize = 9.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.2.sp,
             maxLines = 1,
@@ -536,7 +544,13 @@ private fun Spine(entry: RankedEntry, raised: Boolean, onClick: () -> Unit, modi
 }
 
 private const val SHELF_MAX = 40
-private const val SPINES_PER_SHELF = 8
+private const val SPINES_PER_SHELF = 12
+
+/** The crate's place, kept while the app runs — see [CrateBody]. */
+private object CrateMemory {
+    var forItems: List<String?> = emptyList()
+    var index = 0
+}
 
 /**
  * A sleeve with its record slid half out of the right-hand side: the cover

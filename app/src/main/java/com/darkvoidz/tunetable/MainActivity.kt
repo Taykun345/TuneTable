@@ -554,6 +554,8 @@ class MainActivity : AppCompatActivity() {
                         appBackdrop = appBackdrop,
                     )
                 }
+                // Over everything, the player included: see [HeadphoneWarning].
+                com.darkvoidz.tunetable.ui.components.HeadphoneWarning()
                 }
             }
         }
@@ -5986,6 +5988,10 @@ private fun TuneTableApp(
             }
         }
 
+        // The dialogs from here to the sign-in pages, in a function of their own:
+        // TuneTableApp sits at the JVM's size limit for one method, and code
+        // inside an Isolated block is compiled apart from it.
+        Isolated {
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->
@@ -6316,6 +6322,7 @@ private fun TuneTableApp(
                 onSkip = { answer(com.darkvoidz.tunetable.data.webdav.WebDavUploads.Choice.SKIP) },
                 onDismiss = { answer(com.darkvoidz.tunetable.data.webdav.WebDavUploads.Choice.SKIP) },
             )
+        }
         }
 
         // ---- Discord sign-in (full screen WebView) ----

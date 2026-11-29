@@ -32,6 +32,14 @@ object VinylSettings {
     /** The preset to go back to when Lo-fi is switched off from the player. */
     private var beforeLofi = VinylPreset.OFF
     private lateinit var prefs: SharedPreferences
+    private var appContext: Context? = null
+
+    /**
+     * Raised when Vinyl sound or Lo-fi is switched on with earphones or
+     * headphones in, unless the listener has said not to show it again.
+     * Read by [HeadphoneWarning].
+     */
+    val headphoneWarning = MutableStateFlow(false)
 
     val lofiOn: Boolean get() = preset.value == VinylPreset.LOFI
 
@@ -50,6 +58,7 @@ object VinylSettings {
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("tunetable_vinyl", Context.MODE_PRIVATE)
+        appContext = context.applicationContext
         preset.value = runCatching { VinylPreset.valueOf(prefs.getString("preset", null).orEmpty()) }
             .getOrDefault(VinylPreset.OFF)
         beforeLofi = runCatching { VinylPreset.valueOf(prefs.getString("before_lofi", null).orEmpty()) }
@@ -67,6 +76,7 @@ object VinylSettings {
     }
 
     fun choose(p: VinylPreset) {
+        if (p != VinylPreset.OFF && preset.value == VinylPreset.OFF) maybeWarnAboutHeadphones()
         if (p != VinylPreset.LOFI) beforeLofi = p
         preset.value = p
         if (p != VinylPreset.CUSTOM) amounts.value = presetAmounts(p)
@@ -75,10 +85,41 @@ object VinylSettings {
 
     /** A slider moved: the sound is the listener's own from here. Lo-fi keeps its name. */
     fun adjust(change: (VinylAmounts) -> VinylAmounts) {
+        if (preset.value == VinylPreset.OFF) maybeWarnAboutHeadphones()
         amounts.value = change(amounts.value)
         if (preset.value != VinylPreset.LOFI) preset.value = VinylPreset.CUSTOM
         if (preset.value == VinylPreset.OFF) preset.value = VinylPreset.CUSTOM
         save()
+    }
+
+    /** The listener ticked "Don't show this again". */
+    fun stopHeadphoneWarnings() {
+        if (::prefs.isInitialized) prefs.edit().putBoolean("skip_headphone_warning", true).apply()
+        headphoneWarning.value = false
+    }
+
+    private fun maybeWarnAboutHeadphones() {
+        if (::prefs.isInitialized && prefs.getBoolean("skip_headphone_warning", false)) return
+        val context = appContext ?: return
+        if (headphonesConnected(context)) headphoneWarning.value = true
+    }
+
+    /** Whether sound is going to something worn on or in the ears. */
+    private fun headphonesConnected(context: Context): Boolean {
+        val audio = context.getSystemService(android.media.AudioManager::class.java) ?: return false
+        val worn = setOf(
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+        ) + if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            setOf(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)
+        } else {
+            emptySet()
+        }
+        return runCatching {
+            audio.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in worn }
+        }.getOrDefault(false)
     }
 
     /** The player's ☕: Lo-fi on, or back to whatever was set before it. */
