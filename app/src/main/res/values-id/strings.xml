@@ -1614,8 +1614,6 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
-    <string name="lan_nothing_title">Tidak ada yang ditemukan</string>
-    <string name="lan_no_wifi">Hubungkan ponsel ini ke jaringan Wi-Fi yang sama dengan perangkat.</string>
     <string name="lan_nothing_found">Pastikan perangkat menyala dan berada di jaringan Wi-Fi ini. VPN di ponsel ini, atau jaringan tamu yang memisahkan perangkat, dapat menyembunyikannya.</string>
     <string name="smb_finding">Mencari server file di jaringan ini…</string>
     <string name="smb_finding_short">Mencari…</string>

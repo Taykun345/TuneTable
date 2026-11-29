@@ -2,7 +2,6 @@ package com.darkvoidz.tunetable.playback.wiim
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.darkvoidz.tunetable.R
 import com.darkvoidz.tunetable.net.Lan
 import com.darkvoidz.tunetable.playback.cast.CastController
 import kotlinx.coroutines.CoroutineScope
@@ -55,9 +54,11 @@ object WiimController {
     private val _volume = MutableStateFlow(0.5f)
     val volume: StateFlow<Float> = _volume.asStateFlow()
 
-    /** Set when a scan has run its course and found nothing: what to tell the listener. */
-    private val _hint = MutableStateFlow<Int?>(null)
-    val hint: StateFlow<Int?> = _hint.asStateFlow()
+    /** How the current scan is going, for what to tell the listener when nothing turns up. */
+    enum class Search { IDLE, SEARCHING, NOTHING_FOUND, NO_WIFI, FAILED }
+
+    private val _search = MutableStateFlow(Search.IDLE)
+    val search: StateFlow<Search> = _search.asStateFlow()
 
     private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     private var prefs: SharedPreferences? = null
@@ -85,18 +86,28 @@ object WiimController {
         if (playback === target) playback = null
     }
 
-    /** Looks for speakers until the returned function is called — while the picker is open. */
+    /** Looks for speakers until the returned function is called — while the output drawer is open. */
     fun discover(context: Context): () -> Unit {
         init(context)
-        val job = scope.launch { scan() }
-        return { job.cancel() }
+        val job = scope.launch {
+            // Never thrown out of here: this scope has no handler, and an exception would end the app.
+            if (!Lan.quietly { scan() }) _search.value = Search.FAILED
+        }
+        return {
+            job.cancel()
+            _search.value = Search.IDLE
+        }
     }
 
     private suspend fun scan(): Unit = Lan.withMulticast<Unit> {
-        _hint.value = null
+        _search.value = Search.SEARCHING
         // Whatever was here last time has to answer again to be listed.
         reachable.clear()
         publish()
+        var failed = false
+        suspend fun source(block: suspend () -> Unit) {
+            if (!Lan.quietly(block)) failed = true
+        }
         coroutineScope {
             val candidates = Channel<String>(Channel.UNLIMITED)
             launch(Dispatchers.IO) {
@@ -106,30 +117,37 @@ object WiimController {
                 }
             }
             known.values.forEach { candidates.trySend(it.address) }
-            launch {
-                // IPv4 only: the relay is on this phone's IPv4 address and lets in the speaker's alone.
-                Lan.browse("_linkplay._tcp").collect { (_, address) ->
-                    if (address is Inet4Address) address.hostAddress?.let(candidates::trySend)
+            // A WiiM that is also a Cast receiver announces both; either one is enough to ask it.
+            // IPv4 only: the relay is on this phone's IPv4 address and lets in the speaker's alone.
+            for (type in listOf("_linkplay._tcp", "_googlecast._tcp")) launch {
+                source {
+                    Lan.browse(type).collect { (_, address) ->
+                        if (address is Inet4Address) address.hostAddress?.let(candidates::trySend)
+                    }
                 }
             }
             launch {
                 while (true) {
-                    Lan.ssdp("urn:schemas-upnp-org:device:MediaRenderer:1").forEach(candidates::trySend)
+                    source { Lan.ssdp("urn:schemas-upnp-org:device:MediaRenderer:1").forEach(candidates::trySend) }
                     delay(5_000)
                 }
             }
             delay(4_000)
-            if (reachable.isEmpty()) Lan.sweep(listOf(443, 80)).forEach(candidates::trySend)
+            if (reachable.isEmpty()) source { Lan.sweep(listOf(443, 80)).forEach(candidates::trySend) }
             delay(3_000)
             if (reachable.isEmpty()) {
-                _hint.value = if (withContext(Dispatchers.IO) { Lan.link() } == null) R.string.lan_no_wifi else R.string.lan_nothing_found
+                _search.value = when {
+                    withContext(Dispatchers.IO) { Lan.link() } == null -> Search.NO_WIFI
+                    failed -> Search.FAILED
+                    else -> Search.NOTHING_FOUND
+                }
             }
             awaitCancellation()
         }
     }
 
     private fun found(device: Device) {
-        _hint.value = null
+        _search.value = Search.SEARCHING
         reachable += device.uuid
         if (known[device.uuid] != device) {
             known[device.uuid] = device

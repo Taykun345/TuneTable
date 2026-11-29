@@ -8,6 +8,8 @@ import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -103,7 +105,7 @@ object Lan {
 
     /** Runs [block] with Wi-Fi multicast reception on, which some phones filter otherwise. */
     suspend fun <T> withMulticast(block: suspend () -> T): T {
-        val lock = app.getSystemService(WifiManager::class.java)
+        val lock = if (!::app.isInitialized) null else app.getSystemService(WifiManager::class.java)
             ?.createMulticastLock("tunetable-lan")
             ?.apply { setReferenceCounted(true) }
         runCatching { lock?.acquire() }
@@ -206,9 +208,26 @@ object Lan {
 
     // ---- Finding things -----------------------------------------------------
 
+    /**
+     * Runs one discovery source, and false instead of an exception when it
+     * failed — a VPN in lockdown refusing the Wi-Fi socket, a phone that
+     * forbids broadcasts. Discovery runs from UI scopes, where anything thrown
+     * would end the app.
+     */
+    suspend fun quietly(block: suspend () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("Lan", "Discovery source failed: $e")
+        false
+    }
+
     /** Every [type] service announced over mDNS, as (instance name, address), until cancelled. */
     fun browse(type: String): Flow<Pair<String, InetAddress>> = callbackFlow {
-        val nsd = app.getSystemService(NsdManager::class.java) ?: run { close(); return@callbackFlow }
+        val nsd = (if (::app.isInitialized) app.getSystemService(NsdManager::class.java) else null)
+            ?: run { close(); return@callbackFlow }
         val found = Channel<NsdServiceInfo>(Channel.UNLIMITED)
         val listener = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) { found.trySend(info) }
@@ -244,31 +263,29 @@ object Lan {
         }
     }
 
-    /** Addresses of whatever answers an SSDP M-SEARCH for [target] within [waitMs]. */
+    /** Addresses of whatever answers an SSDP M-SEARCH for [target] within [waitMs]; throws when it cannot be sent. */
     suspend fun ssdp(target: String, waitMs: Int = 2_500): Set<String> = withContext(Dispatchers.IO) {
         val found = mutableSetOf<String>()
-        runCatching {
-            DatagramSocket().use { socket ->
-                link()?.network?.bindSocket(socket)
-                val message = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n" +
-                    "MX: 2\r\nST: $target\r\n\r\n").toByteArray()
-                val group = InetSocketAddress("239.255.255.250", 1900)
-                repeat(2) { socket.send(DatagramPacket(message, message.size, group)) }
-                val deadline = System.currentTimeMillis() + waitMs
-                val buffer = ByteArray(2048)
-                while (true) {
-                    val left = deadline - System.currentTimeMillis()
-                    if (left <= 0) break
-                    socket.soTimeout = left.toInt()
-                    val packet = DatagramPacket(buffer, buffer.size)
-                    try {
-                        socket.receive(packet)
-                    } catch (_: SocketTimeoutException) {
-                        break
-                    }
-                    val headers = ssdpHeaders(String(packet.data, 0, packet.length, Charsets.UTF_8)) ?: continue
-                    found += locationHost(headers["location"]) ?: packet.address.hostAddress ?: continue
+        DatagramSocket().use { socket ->
+            link()?.network?.bindSocket(socket)
+            val message = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n" +
+                "MX: 2\r\nST: $target\r\n\r\n").toByteArray()
+            val group = InetSocketAddress("239.255.255.250", 1900)
+            repeat(2) { socket.send(DatagramPacket(message, message.size, group)) }
+            val deadline = System.currentTimeMillis() + waitMs
+            val buffer = ByteArray(2048)
+            while (true) {
+                val left = deadline - System.currentTimeMillis()
+                if (left <= 0) break
+                socket.soTimeout = left.toInt()
+                val packet = DatagramPacket(buffer, buffer.size)
+                try {
+                    socket.receive(packet)
+                } catch (_: SocketTimeoutException) {
+                    break
                 }
+                val headers = ssdpHeaders(String(packet.data, 0, packet.length, Charsets.UTF_8)) ?: continue
+                found += locationHost(headers["location"]) ?: packet.address.hostAddress ?: continue
             }
         }
         found

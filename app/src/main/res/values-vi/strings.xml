@@ -1554,8 +1554,6 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
-    <string name="lan_nothing_title">Không tìm thấy gì</string>
-    <string name="lan_no_wifi">Kết nối điện thoại này với cùng mạng Wi-Fi với thiết bị.</string>
     <string name="lan_nothing_found">Kiểm tra thiết bị đã bật và ở trên mạng Wi-Fi này. VPN trên điện thoại này, hoặc mạng khách tách biệt các thiết bị, có thể che mất nó.</string>
     <string name="smb_finding">Đang tìm máy chủ tệp trên mạng này…</string>
     <string name="smb_finding_short">Đang tìm…</string>

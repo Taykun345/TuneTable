@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.data.smb
 
+import android.util.Log
 import com.darkvoidz.tunetable.net.Lan
 import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.mssmb2.SMB2CreateDisposition
@@ -57,7 +58,11 @@ object SmbDiscovery {
         val saveAs: String get() = netbiosName?.lowercase() ?: address
     }
 
-    /** Every server found so far, until cancelled. */
+    /**
+     * Every server found so far, until cancelled. Never fails: a source that
+     * cannot run here (a VPN in lockdown refusing the Wi-Fi socket, a phone
+     * that forbids broadcasts) just finds nothing.
+     */
     fun scan(): Flow<List<Host>> = channelFlow {
         val hits = Channel<Host>(Channel.UNLIMITED)
         launch {
@@ -67,25 +72,33 @@ object SmbDiscovery {
                 send(all)
             }
         }
-        Lan.withMulticast {
-            coroutineScope {
-                launch {
-                    Lan.browse("_smb._tcp").collect { (name, address) ->
-                        if (address !is Inet4Address) return@collect
-                        val ip = address.hostAddress ?: return@collect
-                        launch(Dispatchers.IO) { hits.send(Host(name, ip, nodeStatus(ip), fromMdns = true)) }
+        try {
+            Lan.withMulticast {
+                coroutineScope {
+                    launch {
+                        Lan.quietly {
+                            Lan.browse("_smb._tcp").collect { (name, address) ->
+                                if (address !is Inet4Address) return@collect
+                                val ip = address.hostAddress ?: return@collect
+                                launch(Dispatchers.IO) { hits.send(Host(name, ip, nodeStatus(ip), fromMdns = true)) }
+                            }
+                        }
                     }
-                }
-                launch(Dispatchers.IO) {
-                    nodeStatusBroadcast().forEach { (ip, name) -> hits.send(Host(name, ip, name)) }
-                }
-                launch(Dispatchers.IO) {
-                    delay(2_000)
-                    Lan.sweep(listOf(SmbConfig.DEFAULT_PORT)).forEach { ip ->
-                        launch { hits.send(nodeStatus(ip).let { Host(it ?: ip, ip, it) }) }
+                    launch(Dispatchers.IO) {
+                        Lan.quietly { nodeStatusBroadcast().forEach { (ip, name) -> hits.send(Host(name, ip, name)) } }
+                    }
+                    launch(Dispatchers.IO) {
+                        delay(2_000)
+                        Lan.quietly {
+                            Lan.sweep(listOf(SmbConfig.DEFAULT_PORT)).forEach { ip ->
+                                launch { hits.send(nodeStatus(ip).let { Host(it ?: ip, ip, it) }) }
+                            }
+                        }
                     }
                 }
             }
+        } finally {
+            hits.close()
         }
     }
 
@@ -298,31 +311,36 @@ object SmbDiscovery {
         return address
     }
 
+    /** Sends [payload] to port 137 and hands replies to [onReply] until it says stop. Never throws: a failed send is silence. */
     private fun udp(to: InetAddress, payload: ByteArray, sends: Int, waitMs: Int, onReply: (DatagramPacket) -> Boolean) {
-        DatagramSocket().use { socket ->
-            Lan.link()?.network?.bindSocket(socket)
-            socket.broadcast = true
-            val deadline = System.currentTimeMillis() + waitMs
-            var nextSend = 0L
-            var sent = 0
-            val buffer = ByteArray(1500)
-            while (true) {
-                val now = System.currentTimeMillis()
-                if (now >= deadline) break
-                if (sent < sends && now >= nextSend) {
-                    socket.send(DatagramPacket(payload, payload.size, to, 137))
-                    sent++
-                    nextSend = now + 800
+        try {
+            DatagramSocket().use { socket ->
+                Lan.link()?.network?.bindSocket(socket)
+                socket.broadcast = true
+                val deadline = System.currentTimeMillis() + waitMs
+                var nextSend = 0L
+                var sent = 0
+                val buffer = ByteArray(1500)
+                while (true) {
+                    val now = System.currentTimeMillis()
+                    if (now >= deadline) break
+                    if (sent < sends && now >= nextSend) {
+                        socket.send(DatagramPacket(payload, payload.size, to, 137))
+                        sent++
+                        nextSend = now + 800
+                    }
+                    socket.soTimeout = (minOf(deadline, if (sent < sends) nextSend else deadline) - now).toInt().coerceAtLeast(1)
+                    val packet = DatagramPacket(buffer, buffer.size)
+                    try {
+                        socket.receive(packet)
+                    } catch (_: SocketTimeoutException) {
+                        continue
+                    }
+                    if (onReply(packet)) break
                 }
-                socket.soTimeout = (minOf(deadline, if (sent < sends) nextSend else deadline) - now).toInt().coerceAtLeast(1)
-                val packet = DatagramPacket(buffer, buffer.size)
-                try {
-                    socket.receive(packet)
-                } catch (_: SocketTimeoutException) {
-                    continue
-                }
-                if (onReply(packet)) break
             }
+        } catch (e: Exception) {
+            Log.w("SmbDiscovery", "NetBIOS to $to failed: $e")
         }
     }
 

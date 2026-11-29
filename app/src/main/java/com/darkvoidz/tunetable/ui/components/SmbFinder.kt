@@ -35,6 +35,7 @@ import com.darkvoidz.tunetable.data.smb.SmbRepository
 import com.darkvoidz.tunetable.data.settings.AppSettings
 import com.hierynomus.mssmb2.SMBApiException
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -124,7 +125,7 @@ fun SmbFinder(
 
     LaunchedEffect(round) {
         scanning = true
-        withTimeoutOrNull(8_000) { SmbDiscovery.scan().collect { hosts = it } }
+        withTimeoutOrNull(8_000) { SmbDiscovery.scan().catch { }.collect { hosts = it } }
         scanning = false
     }
 

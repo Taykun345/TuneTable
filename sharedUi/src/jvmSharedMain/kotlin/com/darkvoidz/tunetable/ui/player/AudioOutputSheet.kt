@@ -97,8 +97,11 @@ internal fun AudioOutputSheet(
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
+    val speakers by PlayerPlatform.host.speakers.collectAsStateWithLifecycle()
     // A watch comes and goes; ask again each time the drawer opens.
     LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
+    // Network speakers are looked for while the drawer is open, and listed as they answer.
+    DisposableEffect(Unit) { onDispose(PlayerPlatform.host.discoverSpeakers()) }
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -128,6 +131,38 @@ internal fun AudioOutputSheet(
             // directly, since there is only ever the one.
             if (watch.available || watch.active) {
                 WatchRow(watch = watch, onClick = { PlayerPlatform.host.selectWatchOutput() })
+            }
+            // WiiM speakers, played to over their own protocol. One that is
+            // also a Cast receiver is listed in both places on purpose: the
+            // two ways in differ, and the row says which this one is.
+            speakers.devices.forEach { speaker ->
+                SpeakerRow(
+                    name = speaker.name,
+                    subtitle = stringResource(
+                        when {
+                            speaker.connecting -> Res.string.cast_connecting
+                            speaker.connected -> Res.string.audio_output_playing
+                            else -> Res.string.wiim_output_subtitle
+                        },
+                    ),
+                    active = speaker.connected,
+                    onClick = { PlayerPlatform.host.selectSpeaker(speaker.id) },
+                )
+            }
+            if (speakers.devices.isEmpty() && speakers.search != SpeakerSearch.IDLE) {
+                SpeakerRow(
+                    name = stringResource(Res.string.wiim_output),
+                    subtitle = stringResource(
+                        when (speakers.search) {
+                            SpeakerSearch.NOTHING_FOUND -> Res.string.wiim_nothing_found
+                            SpeakerSearch.NO_WIFI -> Res.string.wiim_no_wifi
+                            SpeakerSearch.FAILED -> Res.string.wiim_search_failed
+                            else -> Res.string.wiim_searching
+                        },
+                    ),
+                    active = false,
+                    onClick = null,
+                )
             }
             if (cast.supported) CastRow(cast = cast, onClick = onOpenCast)
         }
@@ -278,6 +313,74 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
             tint = Color.White.copy(alpha = 0.35f),
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+/**
+ * A WiiM speaker, or — with no [onClick] — the line saying none has been
+ * found. Lit like an output of this phone while it is the one playing.
+ */
+@Composable
+private fun SpeakerRow(name: String, subtitle: String, active: Boolean, onClick: (() -> Unit)?) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .outputCard(active)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = onClick != null && !active,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick?.invoke()
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .accentTile(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Speaker,
+                contentDescription = null,
+                tint = Accent.TileGlyph,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                color = Color.White.copy(alpha = if (active) 1f else 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                maxLines = if (onClick == null) 3 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (active) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = Accent.Icon,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 

@@ -160,6 +160,18 @@ interface PlayerHost {
     /** Make the watch the speaker. */
     fun selectWatchOutput() = Unit
 
+    /**
+     * Network speakers played to directly (WiiM / LinkPlay), each a row of the
+     * output drawer. Looked for only between [discoverSpeakers] and the
+     * function it returns; [SpeakerSearch.IDLE] with no devices hides them.
+     */
+    val speakers: StateFlow<SpeakersUi> get() = NoSpeakers
+
+    fun discoverSpeakers(): () -> Unit = {}
+
+    /** Make that speaker the output. */
+    fun selectSpeaker(id: String) = Unit
+
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
@@ -227,6 +239,18 @@ internal fun MusicVideoSurface(
 ) = PlayerPlatform.host.MusicVideo(videoId, fit, onRenderedChanged, modifier)
 
 private val NoWatch = MutableStateFlow(WatchOutputUi())
+
+private val NoSpeakers = MutableStateFlow(SpeakersUi())
+
+/** What the output drawer needs to draw the network speakers' rows. */
+data class SpeakersUi(
+    val devices: List<SpeakerUi> = emptyList(),
+    val search: SpeakerSearch = SpeakerSearch.IDLE,
+)
+
+data class SpeakerUi(val id: String, val name: String, val connecting: Boolean, val connected: Boolean)
+
+enum class SpeakerSearch { IDLE, SEARCHING, NOTHING_FOUND, NO_WIFI, FAILED }
 
 /** What the output drawer needs to draw the watch's row. */
 data class WatchOutputUi(

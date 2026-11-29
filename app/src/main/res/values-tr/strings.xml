@@ -1600,8 +1600,6 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
-    <string name="lan_nothing_title">Hiçbir şey bulunamadı</string>
-    <string name="lan_no_wifi">Bu telefonu cihazla aynı Wi-Fi ağına bağlayın.</string>
     <string name="lan_nothing_found">Cihazın açık ve bu Wi-Fi ağında olduğunu kontrol edin. Bu telefondaki bir VPN veya cihazları birbirinden ayıran bir misafir ağı onu gizleyebilir.</string>
     <string name="smb_finding">Bu ağdaki dosya sunucuları aranıyor…</string>
     <string name="smb_finding_short">Aranıyor…</string>
