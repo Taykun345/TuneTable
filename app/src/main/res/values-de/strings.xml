@@ -1620,6 +1620,7 @@
     <string name="headphone_warning_body">Vinyl sound and Lo-fi add crackle, echo and a slight drift in pitch. Close to the ear, through earbuds or headphones, that can be tiring and may give some people a headache. Keep the volume moderate, and take a break if it starts to feel uncomfortable.</string>
     <string name="dont_show_again">Don\'t show this again</string>
     <string name="headphone_warning_ok">Got it</string>
+    <string name="vinyl_all_settings">All Vinyl sound settings</string>
     <string name="jump_back_in">Jump back in</string>
     <string name="vinyl_sound">Vinyl sound</string>
     <string name="vinyl_sound_subtitle">Record crackle and warmth, or Lo-fi: any song slowed, muffled and softly echoing</string>

@@ -100,8 +100,21 @@ class VinylProcessor {
 
     fun reset() = flush()
 
+    /** Whether the last block went through the effect; see [process]. */
+    private var wasRunning = false
+
     fun process(block: AudioBlock) {
-        if (!VinylSound.enabled || block.frameCount == 0) return
+        if (!VinylSound.enabled) {
+            wasRunning = false
+            return
+        }
+        if (block.frameCount == 0) return
+        // Switched back on: start from silence, not from the echo and wobble
+        // of whatever was playing the last time it ran.
+        if (!wasRunning) {
+            flush()
+            wasRunning = true
+        }
         if (block.channelCount != channels || wobbleBuf.isEmpty() || combs.isEmpty()) configure(sampleRate, block.channelCount)
 
         val warmth = VinylSound.warmth

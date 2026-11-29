@@ -31,6 +31,13 @@ object VinylSettings {
 
     /** The preset to go back to when Lo-fi is switched off from the player. */
     private var beforeLofi = VinylPreset.OFF
+
+    /**
+     * The listener's own Custom sound, kept apart from [amounts] so that going
+     * to a preset or Lo-fi and back to Custom brings it back, instead of
+     * calling whatever was last playing "Custom".
+     */
+    private var customAmounts = VinylAmounts()
     private lateinit var prefs: SharedPreferences
     private var appContext: Context? = null
 
@@ -53,7 +60,7 @@ object VinylSettings {
         // and tape drift, a whisper of crackle and no grit — the smoothness
         // is the point.
         VinylPreset.LOFI -> VinylAmounts(crackle = 0.12f, warmth = 0.35f, wobble = 0.12f, muffle = 0.45f, echo = 0.65f, grit = 0f, speed = 0.85f)
-        VinylPreset.CUSTOM -> amounts.value
+        VinylPreset.CUSTOM -> customAmounts
     }
 
     fun init(context: Context) {
@@ -72,6 +79,21 @@ object VinylSettings {
             grit = prefs.getFloat("grit", 0f),
             speed = prefs.getFloat("speed", 1f),
         )
+        customAmounts = if (prefs.contains("custom_crackle")) {
+            VinylAmounts(
+                crackle = prefs.getFloat("custom_crackle", 0f),
+                warmth = prefs.getFloat("custom_warmth", 0f),
+                wobble = prefs.getFloat("custom_wobble", 0f),
+                muffle = prefs.getFloat("custom_muffle", 0f),
+                echo = prefs.getFloat("custom_echo", 0f),
+                grit = prefs.getFloat("custom_grit", 0f),
+                speed = prefs.getFloat("custom_speed", 1f),
+            )
+        } else if (preset.value == VinylPreset.CUSTOM) {
+            amounts.value
+        } else {
+            presetAmounts(VinylPreset.CLASSIC)
+        }
         push()
     }
 
@@ -79,7 +101,7 @@ object VinylSettings {
         if (p != VinylPreset.OFF && preset.value == VinylPreset.OFF) maybeWarnAboutHeadphones()
         if (p != VinylPreset.LOFI) beforeLofi = p
         preset.value = p
-        if (p != VinylPreset.CUSTOM) amounts.value = presetAmounts(p)
+        amounts.value = presetAmounts(p)
         save()
     }
 
@@ -88,7 +110,7 @@ object VinylSettings {
         if (preset.value == VinylPreset.OFF) maybeWarnAboutHeadphones()
         amounts.value = change(amounts.value)
         if (preset.value != VinylPreset.LOFI) preset.value = VinylPreset.CUSTOM
-        if (preset.value == VinylPreset.OFF) preset.value = VinylPreset.CUSTOM
+        if (preset.value == VinylPreset.CUSTOM) customAmounts = amounts.value
         save()
     }
 
@@ -139,6 +161,10 @@ object VinylSettings {
                 .putFloat("crackle", a.crackle).putFloat("warmth", a.warmth).putFloat("wobble", a.wobble)
                 .putFloat("muffle", a.muffle).putFloat("echo", a.echo).putFloat("grit", a.grit)
                 .putFloat("speed", a.speed)
+                .putFloat("custom_crackle", customAmounts.crackle).putFloat("custom_warmth", customAmounts.warmth)
+                .putFloat("custom_wobble", customAmounts.wobble).putFloat("custom_muffle", customAmounts.muffle)
+                .putFloat("custom_echo", customAmounts.echo).putFloat("custom_grit", customAmounts.grit)
+                .putFloat("custom_speed", customAmounts.speed)
                 .apply()
         }
         push()

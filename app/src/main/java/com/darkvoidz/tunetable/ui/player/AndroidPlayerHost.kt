@@ -74,9 +74,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     @Composable
     override fun VinylQuickSettings() {
-        com.darkvoidz.tunetable.ui.screens.VinylSoundPage(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
-        )
+        com.darkvoidz.tunetable.ui.screens.VinylQuickSheet()
     }
 
     @Composable
