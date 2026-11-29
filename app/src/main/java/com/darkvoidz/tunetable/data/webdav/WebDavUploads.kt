@@ -81,6 +81,7 @@ object WebDavUploads {
         val password = com.darkvoidz.tunetable.data.settings.AppSettings.webdavPassword.value
         val root = WebDavConfig.normalizeUrl(url)
         require(WebDavConfig.isConfigured(root)) { "WebDAV is not configured" }
+        WebDavConfig.cleartextRefusal(root, cleartextAllowed = com.darkvoidz.tunetable.data.sources.cleartextPermitted(root))?.let { error(it) }
 
         val queue = songs.filter { isUploadable(it) }
         var uploaded = 0
