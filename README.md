@@ -16,7 +16,7 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <br/>
 
-[**Features**](#features) · [**What's new**](#whats-new) · [**Download**](#download) · [**Credits**](#credits) · [**Disclaimer**](#disclaimer)
+[**Features**](#features) · [**What's new**](#whats-new) · [**Download**](#download) · [**Build from source**](#build) · [**Credits**](#credits) · [**Disclaimer**](#disclaimer)
 
 <br/>
 
@@ -169,11 +169,32 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <h1><a id="download"></a>Download</h1>
 
-Get the latest APK from this repository's [**Releases**](https://github.com/darkvoidz/TuneTable/releases/latest) page. `TuneTable-v1.0.apk` installs on any phone; the `_arm64-v8a` file is a smaller download for most modern phones.
+Get the latest APK from this repository's [**Releases**](https://github.com/darkvoidz/TuneTable/releases/latest) page. Each release has two: `TuneTable-vX.Y.Z.apk` installs on any phone running Android 8.0 or later, and `TuneTable-vX.Y.Z_arm64-v8a.apk` is a smaller download for most modern phones. Once installed, TuneTable offers new versions itself.
 
 Sideloading requires enabling "Install unknown apps" for whichever app you download it with. TuneTable installs as its own app, alongside BitChord if you have it.
 
+The **Wear OS** watch app comes inside the phone app: install it on a paired watch from Settings → TuneTable for Wear OS. An **Android TV** app is in the source (`tv/`) but isn't released yet.
+
 </div>
+
+---
+
+<div align="center">
+
+<h1><a id="build"></a>Build from source</h1>
+
+</div>
+
+TuneTable is licensed under GPLv3, and every release's source is this repository at that release's tag. To build it yourself:
+
+1. Install **JDK 17** and the **Android SDK** (Android Studio brings both). The build fetches the NDK, CMake and its dependencies on the first run, so it needs an internet connection.
+2. Clone the repository and open a terminal in it.
+3. For a build you can install straight away, signed with the debug key:
+   ```
+   ./gradlew :app:assembleDevDebug
+   ```
+   The APKs land in `app/build/outputs/apk/dev/debug/`. The dev build installs as **TuneTable Dev**, separately from the released app.
+4. For a release build, run `./gradlew :app:assembleProdRelease`. Without a signing key it still builds but comes out unsigned. To sign it, copy `keystore.properties.example` to `keystore.properties` and fill in your own keystore; the file explains how to make one. A build signed with a different key than the official releases can't update an installed official TuneTable.
 
 ---
 
