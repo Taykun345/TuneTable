@@ -96,12 +96,12 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
-import androidx.compose.material.icons.rounded.Upgrade
 import com.darkvoidz.tunetable.data.listentogether.ServerConnectionState
 import com.darkvoidz.tunetable.ui.haptics.Haptic
 import com.darkvoidz.tunetable.ui.haptics.rememberHaptics
@@ -4257,12 +4257,11 @@ private fun TuneTableApp(
                             updateNotice?.let { update ->
                                 IconButton(onClick = { showUpdateDialog = true }) {
                                     Icon(
-                                        // An arrow rising out of a bar, not the
-                                        // little phone-with-an-arrow: at 24dp the
-                                        // handset outline is mush, and the glyph
-                                        // has to read as "newer version" rather
-                                        // than as "something about your device".
-                                        Icons.Rounded.Upgrade,
+                                        // The plain download glyph — an arrow
+                                        // coming down onto a tray — because tapping
+                                        // it downloads the new version. The rising
+                                        // arrow it replaced read as "upload".
+                                        Icons.Rounded.Download,
                                         contentDescription = stringResource(R.string.update_available, update.version),
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
