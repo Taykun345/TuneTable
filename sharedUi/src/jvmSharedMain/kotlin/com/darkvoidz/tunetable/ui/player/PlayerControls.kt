@@ -1528,7 +1528,9 @@ private fun PillDivider() {
         Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.20f)),
+            .background(
+                if (PlayerAccent.outlined) PlayerAccent.Start.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.20f),
+            ),
     )
 }
 
@@ -1674,7 +1676,15 @@ private fun PillSegment(
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(
+                when {
+                    !highlighted -> Color.Transparent
+                    // Neon lights a chosen segment in its accent, faintly, as it
+                    // does the playing row — grey read as a lighter surface.
+                    PlayerAccent.outlined -> PlayerAccent.Start.copy(alpha = 0.16f)
+                    else -> Color.White.copy(alpha = 0.14f)
+                },
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
