@@ -1025,6 +1025,15 @@ internal fun PlayerActionRow(
             PlayerPlatform.host.lofiOn?.let { lofiFlow ->
                 val lofi by lofiFlow.collectAsStateWithLifecycle()
                 var vinylSheet by remember { mutableStateOf(false) }
+                // Steps aside while the queue is up: its shuffle, repeat and
+                // autoplay capsule needs the width, and with ☕ beside it the
+                // row ran out of room and squeezed its buttons together.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !queueOpen,
+                    enter = fadeIn(tween(180, delayMillis = 140)) + androidx.compose.animation.expandHorizontally(tween(220)),
+                    exit = fadeOut(tween(140)) + androidx.compose.animation.shrinkHorizontally(tween(220)),
+                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 BottomGlyph(
                     // Neon's line glyphs want the cup in outline too.
                     icon = if (PlayerAccent.outlined) {
@@ -1041,6 +1050,8 @@ internal fun PlayerActionRow(
                     onLongClick = { vinylSheet = true },
                 )
                 Spacer(Modifier.width(8.dp))
+                }
+                }
                 if (vinylSheet) {
                     androidx.compose.material3.ModalBottomSheet(
                         onDismissRequest = { vinylSheet = false },
@@ -1562,7 +1573,9 @@ private fun PillDivider() {
         Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.20f)),
+            .background(
+                if (PlayerAccent.outlined) PlayerAccent.Start.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.20f),
+            ),
     )
 }
 
@@ -1708,7 +1721,15 @@ private fun PillSegment(
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(
+                when {
+                    !highlighted -> Color.Transparent
+                    // Neon lights a chosen segment in its accent, faintly, as it
+                    // does the playing row — grey read as a lighter surface.
+                    PlayerAccent.outlined -> PlayerAccent.Start.copy(alpha = 0.16f)
+                    else -> Color.White.copy(alpha = 0.14f)
+                },
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

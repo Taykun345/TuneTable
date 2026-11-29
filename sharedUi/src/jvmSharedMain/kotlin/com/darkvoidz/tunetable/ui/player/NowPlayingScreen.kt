@@ -2832,8 +2832,13 @@ fun NowPlayingScreen(
                 // keep the blurred cover over it.
                 val gradientBackdrop = !tabletArtworkBackdrop && playerTheme != PlayerTheme.SIMPLE
                 val artworkMeshBackdrop = false
+                // Neon stays near-black behind the lyrics and the queue too: the
+                // blurred cover over it lit those panels in the cover's colours,
+                // far lighter than the style's pages.
+                val neonPanels = gradientBackdrop && PlayerAccent.style == AccentStyle.NEON
                 val fullArtworkBackdropAlpha by animateFloatAsState(
                     targetValue = if (
+                        !neonPanels &&
                         (tabletArtworkBackdrop || blurAvailable) &&
                         (!spotifyCanvasPresentation || lyricsOpen || queueOpen) &&
                         (!(artworkMeshBackdrop || gradientBackdrop) || lyricsOpen || queueOpen)
