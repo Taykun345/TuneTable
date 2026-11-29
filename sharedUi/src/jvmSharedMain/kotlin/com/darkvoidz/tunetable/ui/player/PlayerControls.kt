@@ -1,5 +1,8 @@
 package com.darkvoidz.tunetable.ui.player
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.rounded.LocalCafe
 import com.darkvoidz.tunetable.ui.theme.PlayerAccent
 import com.darkvoidz.tunetable.ui.theme.withLightness
@@ -924,6 +927,7 @@ internal fun VolumeRow(
  * the queue is up, since that is when they are what you are about to reach for.
  * It stays centred between the two glyphs either way.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlayerActionRow(
     lyricsOpen: Boolean,
@@ -1020,15 +1024,31 @@ internal fun PlayerActionRow(
             // Vinyl sound's Lo-fi, on or off for whatever is playing.
             PlayerPlatform.host.lofiOn?.let { lofiFlow ->
                 val lofi by lofiFlow.collectAsStateWithLifecycle()
+                var vinylSheet by remember { mutableStateOf(false) }
                 BottomGlyph(
-                    icon = androidx.compose.material.icons.Icons.Rounded.LocalCafe,
+                    // Neon's line glyphs want the cup in outline too.
+                    icon = if (PlayerAccent.outlined) {
+                        androidx.compose.material.icons.Icons.Outlined.LocalCafe
+                    } else {
+                        androidx.compose.material.icons.Icons.Rounded.LocalCafe
+                    },
                     contentDescription = "Lo-fi",
                     onClick = { PlayerPlatform.host.toggleLofi() },
                     highlighted = lofi,
                     haptic = if (lofi) Haptic.ToggleOff else Haptic.ToggleOn,
                     vibrant = true,
+                    // Hold for every Vinyl sound setting, without leaving the player.
+                    onLongClick = { vinylSheet = true },
                 )
                 Spacer(Modifier.width(8.dp))
+                if (vinylSheet) {
+                    androidx.compose.material3.ModalBottomSheet(
+                        onDismissRequest = { vinylSheet = false },
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
+                    ) {
+                        PlayerPlatform.host.VinylQuickSettings()
+                    }
+                }
             }
             BottomGlyph(
                 icon = TuneTableIcons.LyricsQuote,
@@ -1891,8 +1911,13 @@ private fun BottomGlyph(
     tapWindowMs: Long = 0L,
     /** Dodged rather than added, for the bottom row's glyphs — see [vibrantChrome]. */
     vibrant: Boolean = false,
+    /** A hold on the glyph — the ☕'s Vinyl sound sheet. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
+    // Neon lights a glyph its own way: an outlined tile in the accent, not the
+    // solid tile with the glyph cut out of it, which belongs to the other styles.
+    val neonLit = highlighted && PlayerAccent.outlined
     // Read only from the click handler, never during composition, so writing it
     // costs no recomposition. Starts a full window in the past so the first tap
     // is never the one that gets swallowed.
@@ -1911,7 +1936,26 @@ private fun BottomGlyph(
             // Offscreen only while lit, so an unlit glyph costs no extra layer.
             // The blend's own layer serves as that offscreen when it is on.
             .then(
-                if (highlighted) {
+                if (neonLit) {
+                    Modifier.drawBehind {
+                        val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
+                        val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
+                        val topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f)
+                        drawRoundRect(
+                            color = PlayerAccent.Icon.copy(alpha = 0.14f),
+                            topLeft = topLeft,
+                            size = Size(side, side),
+                            cornerRadius = CornerRadius(corner, corner),
+                        )
+                        drawRoundRect(
+                            color = PlayerAccent.Icon,
+                            topLeft = topLeft,
+                            size = Size(side, side),
+                            cornerRadius = CornerRadius(corner, corner),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.25.dp.toPx()),
+                        )
+                    }
+                } else if (highlighted) {
                     (
                         if (tileDodged) {
                             Modifier.vibrantChrome(true)
@@ -1937,9 +1981,10 @@ private fun BottomGlyph(
                     Modifier
                 },
             )
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                onLongClick = onLongClick?.let { hold -> { haptics.play(Haptic.Expand); hold() } },
             ) {
                 val now = uptimeMillis()
                 if (now - lastTap.longValue >= tapWindowMs) {
@@ -1955,7 +2000,7 @@ private fun BottomGlyph(
         // layer above, which is blended as a whole.
         val chrome = LocalPlayerChrome.current && !highlighted
         // Neon draws the row plainly in its accent, out of the blend.
-        val neon = PlayerAccentInk && !highlighted
+        val neon = (PlayerAccentInk && !highlighted) || neonLit
         val tint = when {
             neon -> PlayerAccent.Icon
             vibrant && chrome -> brightRowInk()

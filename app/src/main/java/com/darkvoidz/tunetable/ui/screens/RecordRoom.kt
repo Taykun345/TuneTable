@@ -165,7 +165,7 @@ private fun RoomCard(
                 color = Accent.Icon,
             )
             Spacer(Modifier.height(4.dp))
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3)
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, color = MaterialTheme.colorScheme.onSurface)
         }
     }
     }
@@ -302,6 +302,7 @@ private fun CrateBody(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp),
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 current.subtitle,
@@ -350,7 +351,7 @@ private fun CrateBody(
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.open), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.open), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -424,7 +425,7 @@ fun RecordShelfPage(
                 SleeveWithRecord(coverUrl = picked.artworkUrl, size = 84.dp, spinning = true)
                 Spacer(Modifier.width(30.dp))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(picked.title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(picked.title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
                     picked.subtitle?.let {
                         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

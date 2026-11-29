@@ -14,7 +14,10 @@ import kotlin.math.tanh
  *  - **Warmth** rounds off the highs and adds a gentle saturation.
  *  - **Muffle** rolls the top off much further, like a tape or a far room.
  *  - **Wobble** drifts the pitch very slightly, as a platter's speed does.
- *  - **Echo** puts a soft room around the song.
+ *  - **Reverb** puts the song in a big soft room — the "slowed + reverb"
+ *    sound. A Freeverb-style reverb: eight damped feedback combs in
+ *    parallel and four all-passes in series per channel, the right
+ *    channel's tunings spread a little from the left's for width.
  *  - **Grit** coarsens it, like an old sampler.
  *  - **Crackle** adds dust, pops and a little hiss in the quiet parts.
  *
@@ -38,12 +41,15 @@ class VinylProcessor {
     private var wobblePhase = 0.0
     private var flutterPhase = 0.0
 
-    // Echo: two feedback delays per channel, with a damped loop.
-    private var echoBufA = FloatArray(0)
-    private var echoBufB = FloatArray(0)
-    private var echoIndexA = 0
-    private var echoIndexB = 0
-    private var echoDamp = FloatArray(2)
+    // Reverb: per channel, eight combs and four all-passes.
+    private var combs: Array<Array<FloatArray>> = emptyArray()
+    private var combIndex: Array<IntArray> = emptyArray()
+    private var combFilter: Array<FloatArray> = emptyArray()
+    private var allpasses: Array<Array<FloatArray>> = emptyArray()
+    private var allpassIndex: Array<IntArray> = emptyArray()
+    // A short pre-delay before the room answers, as a real one does.
+    private var preDelay: Array<FloatArray> = emptyArray()
+    private var preIndex = 0
 
     // Grit: sample-and-hold.
     private var holdCounter = 0
@@ -62,18 +68,33 @@ class VinylProcessor {
         muffleA = FloatArray(channels)
         muffleB = FloatArray(channels)
         held = FloatArray(channels)
-        echoDamp = FloatArray(channels)
-        // 30 ms of wobble room; echoes at about 113 ms and 157 ms.
+        // 30 ms of wobble room.
         wobbleBuf = FloatArray((this.sampleRate * 0.03).toInt() * channels)
-        echoBufA = FloatArray((this.sampleRate * 0.113).toInt() * channels)
-        echoBufB = FloatArray((this.sampleRate * 0.157).toInt() * channels)
+        // Freeverb's tunings, written for 44.1 kHz and scaled to the rate in use.
+        val scale = this.sampleRate / 44_100.0
+        combs = Array(channels) { c ->
+            Array(COMB_TUNING.size) { i -> FloatArray(((COMB_TUNING[i] + c * STEREO_SPREAD) * scale).toInt().coerceAtLeast(1)) }
+        }
+        combIndex = Array(channels) { IntArray(COMB_TUNING.size) }
+        combFilter = Array(channels) { FloatArray(COMB_TUNING.size) }
+        allpasses = Array(channels) { c ->
+            Array(ALLPASS_TUNING.size) { i -> FloatArray(((ALLPASS_TUNING[i] + c * STEREO_SPREAD) * scale).toInt().coerceAtLeast(1)) }
+        }
+        allpassIndex = Array(channels) { IntArray(ALLPASS_TUNING.size) }
+        preDelay = Array(channels) { FloatArray((this.sampleRate * 0.025).toInt().coerceAtLeast(1)) }
         flush()
     }
 
     fun flush() {
-        warmState.fill(0f); muffleA.fill(0f); muffleB.fill(0f); held.fill(0f); echoDamp.fill(0f)
-        wobbleBuf.fill(0f); echoBufA.fill(0f); echoBufB.fill(0f)
-        wobbleWrite = 0; echoIndexA = 0; echoIndexB = 0; holdCounter = 0
+        warmState.fill(0f); muffleA.fill(0f); muffleB.fill(0f); held.fill(0f)
+        wobbleBuf.fill(0f)
+        combs.forEach { ch -> ch.forEach { it.fill(0f) } }
+        combIndex.forEach { it.fill(0) }
+        combFilter.forEach { it.fill(0f) }
+        allpasses.forEach { ch -> ch.forEach { it.fill(0f) } }
+        allpassIndex.forEach { it.fill(0) }
+        preDelay.forEach { it.fill(0f) }
+        wobbleWrite = 0; preIndex = 0; holdCounter = 0
         popLevel = 0f; hissState = 0f
     }
 
@@ -81,7 +102,7 @@ class VinylProcessor {
 
     fun process(block: AudioBlock) {
         if (!VinylSound.enabled || block.frameCount == 0) return
-        if (block.channelCount != channels || wobbleBuf.isEmpty()) configure(sampleRate, block.channelCount)
+        if (block.channelCount != channels || wobbleBuf.isEmpty() || combs.isEmpty()) configure(sampleRate, block.channelCount)
 
         val warmth = VinylSound.warmth
         val muffle = VinylSound.muffle
@@ -93,8 +114,11 @@ class VinylProcessor {
         val sr = sampleRate.toFloat()
         // One-pole low-pass coefficients from a cutoff in Hz.
         fun coeff(cutoff: Float) = (1f - exp(-2f * PI.toFloat() * cutoff / sr)).coerceIn(0.001f, 1f)
-        val warmCoeff = coeff(18_000f - warmth * 11_000f)
-        val muffleCoeff = coeff(20_000f - muffle * 17_500f)
+        val warmCoeff = coeff(18_000f - warmth * 10_000f)
+        // Muffle's cutoff falls fast at first and then slowly: 0.5 is about
+        // 7 kHz (a soft, lo-fi top), 1 is 1.5 kHz (a far-off room).
+        val muffleCut = 18_500f * Math.pow((1.0 - muffle).toDouble(), 1.8).toFloat() + 1_500f
+        val muffleCoeff = coeff(muffleCut)
         val drive = 1f + warmth * 1.2f
         val driveNorm = 1f / tanh(drive)
 
@@ -104,10 +128,14 @@ class VinylProcessor {
         val wobbleStep = 2.0 * PI * 0.55 / sr
         val flutterStep = 2.0 * PI * 6.0 / sr
 
-        val echoFramesA = echoBufA.size / channels
-        val echoFramesB = echoBufB.size / channels
-        val feedback = 0.25f + echo * 0.35f
-        val wet = echo * 0.45f
+        // Reverb: a bigger, longer room as it goes up — comb feedback 0.84
+        // to 0.97, which is a tail (RT60) of about 1.3 s at a touch, 2.5 s
+        // at Lo-fi's 0.65 and over 6 s at full — darker as it grows,
+        // wetter, and the dry song stepping back a little to make room.
+        val roomFeedback = 0.84f + echo * 0.13f
+        val damp = 0.20f + echo * 0.25f
+        val wet = echo * 0.75f
+        val dry = 1f - echo * 0.30f
 
         val holdEvery = 1 + (grit * 4f).toInt()
         val levels = if (grit > 0.01f) Math.pow(2.0, (16 - grit * 9).toDouble()).toFloat() else 0f
@@ -177,25 +205,50 @@ class VinylProcessor {
                     x = held[c]
                 }
 
-                // Echo.
+                // Reverb.
                 if (echo > 0f) {
-                    val a = echoBufA[echoIndexA * channels + c]
-                    val b = echoBufB[echoIndexB * channels + c]
-                    echoDamp[c] += 0.35f * ((a + b) * 0.5f - echoDamp[c])
-                    val fed = x + echoDamp[c] * feedback
-                    echoBufA[echoIndexA * channels + c] = fed
-                    echoBufB[echoIndexB * channels + c] = fed
-                    x += (a + b) * 0.5f * wet
+                    val pre = preDelay[c]
+                    val input = pre[preIndex] * REVERB_INPUT_GAIN
+                    pre[preIndex] = x
+                    var out = 0f
+                    val chCombs = combs[c]
+                    val chIdx = combIndex[c]
+                    val chFilt = combFilter[c]
+                    for (i in chCombs.indices) {
+                        val buf = chCombs[i]
+                        val y = buf[chIdx[i]]
+                        chFilt[i] = y * (1f - damp) + chFilt[i] * damp
+                        buf[chIdx[i]] = input + chFilt[i] * roomFeedback
+                        chIdx[i] = (chIdx[i] + 1) % buf.size
+                        out += y
+                    }
+                    val chAp = allpasses[c]
+                    val apIdx = allpassIndex[c]
+                    for (i in chAp.indices) {
+                        val buf = chAp[i]
+                        val b = buf[apIdx[i]]
+                        val o = -out + b
+                        buf[apIdx[i]] = out + b * 0.5f
+                        apIdx[i] = (apIdx[i] + 1) % buf.size
+                        out = o
+                    }
+                    x = x * dry + out * wet
                 }
 
                 s[base + c] = x + noise
             }
             if (wobble > 0f) wobbleWrite = (wobbleWrite + 1) % wobbleFrames
-            if (echo > 0f) {
-                echoIndexA = (echoIndexA + 1) % echoFramesA
-                echoIndexB = (echoIndexB + 1) % echoFramesB
-            }
+            if (echo > 0f) preIndex = (preIndex + 1) % preDelay[0].size
         }
+    }
+
+    private companion object {
+        // Freeverb's comb and all-pass lengths at 44.1 kHz, and its stereo spread.
+        val COMB_TUNING = intArrayOf(1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617)
+        val ALLPASS_TUNING = intArrayOf(556, 441, 341, 225)
+        const val STEREO_SPREAD = 23
+        // Eight combs summed: scaled in so the room sits level with the song.
+        const val REVERB_INPUT_GAIN = 0.015f * 2f
     }
 
     /** A fast pseudo-random number in [0, 1). */

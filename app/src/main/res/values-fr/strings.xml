@@ -1575,8 +1575,8 @@
     <string name="vinyl_speed_hint">Slower and lower: the slowed sound</string>
     <string name="vinyl_muffle">Muffle</string>
     <string name="vinyl_muffle_hint">Rolls off the highs, like an old tape</string>
-    <string name="vinyl_echo">Echo</string>
-    <string name="vinyl_echo_hint">A soft room around the song</string>
+    <string name="vinyl_echo">Reverb</string>
+    <string name="vinyl_echo_hint">A big, soft room around the song — the reverb in slowed + reverb</string>
     <string name="vinyl_grit">Grit</string>
     <string name="vinyl_grit_hint">A touch of old-sampler crunch</string>
     <string name="vinyl_crackle">Crackle</string>

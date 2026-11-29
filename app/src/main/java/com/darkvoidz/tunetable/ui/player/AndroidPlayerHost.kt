@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.player
 
+import androidx.compose.ui.unit.dp
 import com.darkvoidz.tunetable.data.listentogether.listenTogetherAvailable
 import com.darkvoidz.tunetable.wear.WearBridge
 import android.content.Context
@@ -70,6 +71,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         .stateIn(scope, SharingStarted.Eagerly, com.darkvoidz.tunetable.data.settings.VinylSettings.lofiOn)
 
     override fun toggleLofi() = com.darkvoidz.tunetable.data.settings.VinylSettings.toggleLofi()
+
+    @Composable
+    override fun VinylQuickSettings() {
+        com.darkvoidz.tunetable.ui.screens.VinylSoundPage(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
+        )
+    }
 
     @Composable
     override fun autoMixIncomingReveal(

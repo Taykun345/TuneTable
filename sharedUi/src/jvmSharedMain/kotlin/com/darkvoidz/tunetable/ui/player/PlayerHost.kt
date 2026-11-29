@@ -47,6 +47,10 @@ interface PlayerHost {
     /** Lo-fi on, or back to whatever Vinyl sound was set to before. */
     fun toggleLofi() = Unit
 
+    /** Every Vinyl sound setting, for the sheet a hold on the player's ☕ raises. */
+    @Composable
+    fun VinylQuickSettings() = Unit
+
     /** Incoming layer only. [blur] is off for thumbnails, independently of the reveal. */
     @Composable
     fun autoMixIncomingReveal(

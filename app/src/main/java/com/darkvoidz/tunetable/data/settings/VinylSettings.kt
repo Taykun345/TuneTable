@@ -40,7 +40,11 @@ object VinylSettings {
         VinylPreset.LIGHT -> VinylAmounts(crackle = 0.15f, warmth = 0.3f, wobble = 0.05f)
         VinylPreset.CLASSIC -> VinylAmounts(crackle = 0.35f, warmth = 0.55f, wobble = 0.15f)
         VinylPreset.WORN -> VinylAmounts(crackle = 0.7f, warmth = 0.75f, wobble = 0.35f, muffle = 0.25f, grit = 0.1f)
-        VinylPreset.LOFI -> VinylAmounts(crackle = 0.45f, warmth = 0.5f, wobble = 0.3f, muffle = 0.6f, echo = 0.4f, grit = 0.2f, speed = 0.9f)
+        // Slowed + reverb: 0.85x and as much lower (about 2.8 semitones), a big
+        // soft room, the highs eased off to about 8 kHz, a touch of warmth
+        // and tape drift, a whisper of crackle and no grit — the smoothness
+        // is the point.
+        VinylPreset.LOFI -> VinylAmounts(crackle = 0.12f, warmth = 0.35f, wobble = 0.12f, muffle = 0.45f, echo = 0.65f, grit = 0f, speed = 0.85f)
         VinylPreset.CUSTOM -> amounts.value
     }
 

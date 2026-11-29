@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.screens
 
+import com.darkvoidz.tunetable.ui.player.ThinSlider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +62,7 @@ fun VinylSoundPage(contentPadding: PaddingValues) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.vinyl_sound_switch), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.vinyl_sound_switch), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         stringResource(R.string.vinyl_sound_switch_subtitle),
                         style = MaterialTheme.typography.bodySmall,
@@ -169,17 +170,16 @@ private fun Amount(label: Int, hint: Int, value: Float, change: (VinylAmounts, F
 private fun AmountSlider(label: String, hint: String, value: Float, shown: String, onChange: (Float) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
             Text(shown, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Slider(
+        // The app's own slim slider, as the player's scrubber is.
+        ThinSlider(
             value = value.coerceIn(0f, 1f),
             onValueChange = onChange,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.onSurface,
-                activeTrackColor = Accent.Fill,
-                inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
-            ),
+            activeColor = Accent.Fill,
+            inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         )
         Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
