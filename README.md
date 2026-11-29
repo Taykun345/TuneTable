@@ -22,11 +22,11 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme/style-subtle.png" alt="TuneTable Home in the Subtle style" width="160" /><br/><b>Subtle</b></td>
-    <td align="center"><img src="docs/readme/style-deep.png" alt="TuneTable Home in the Deep style" width="160" /><br/><b>Deep</b></td>
-    <td align="center"><img src="docs/readme/style-glow.png" alt="TuneTable Home in the Glow style" width="160" /><br/><b>Glow</b></td>
-    <td align="center"><img src="docs/readme/style-duotone.png" alt="TuneTable Home in the Duotone style" width="160" /><br/><b>Duotone</b></td>
-    <td align="center"><img src="docs/readme/style-neon.png" alt="TuneTable Home in the Neon style" width="160" /><br/><b>Neon</b></td>
+    <td align="center"><img src="docs/readme/style-subtle.jpg" alt="TuneTable Home in the Subtle style" width="160" /><br/><b>Subtle</b></td>
+    <td align="center"><img src="docs/readme/style-deep.jpg" alt="TuneTable Home in the Deep style" width="160" /><br/><b>Deep</b></td>
+    <td align="center"><img src="docs/readme/style-glow.jpg" alt="TuneTable Home in the Glow style" width="160" /><br/><b>Glow</b></td>
+    <td align="center"><img src="docs/readme/style-duotone.jpg" alt="TuneTable Home in the Duotone style" width="160" /><br/><b>Duotone</b></td>
+    <td align="center"><img src="docs/readme/style-neon.jpg" alt="TuneTable Home in the Neon style" width="160" /><br/><b>Neon</b></td>
   </tr>
 </table>
 
@@ -85,6 +85,8 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 - **Folding bars** — scroll down and the tab bar folds into a single button at the bottom-left while the mini player slides in beside it; scroll up and both unfold.
 - **Album, playlist and artist pages that follow your style** — the page, Play button and the buttons beside it take the style's colours instead of the cover's.
 - **Spotify playlists in your Playlists** — signed in to Spotify, its playlists sit alongside your YouTube Music ones.
+
+<p align="center"><img src="docs/readme/folding-bars.gif" alt="Scrolling Home: the tab bar folds into one button and the mini player slides in beside it, then both unfold" width="260" /><br/><sub>Folding bars, in the Neon style.</sub></p>
 
 #### And more
 - **Redesigned Settings** — cards washed in your accent, round gradient icons and clearer section headings.
