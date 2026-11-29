@@ -16,6 +16,10 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <br/>
 
+<img src="docs/readme/banner.gif" alt="TuneTable banner: Home and player in the Subtle, Glow, Neon, Duotone and Deep styles, with the tab bar folding away as Home scrolls" width="100%" />
+
+<br/>
+
 [**Features**](#features) · [**What's new**](#whats-new) · [**Download**](#download) · [**Build from source**](#build) · [**Credits**](#credits) · [**Disclaimer**](#disclaimer)
 
 <br/>
