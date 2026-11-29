@@ -30,19 +30,22 @@ import dev.chrisbanes.haze.materials.HazeMaterials
  * reaches nothing with no edge the eye can find, and no further. The blur
  * belongs to the top of the screen, not to the page under it.
  */
-private val FADE_RUN = 16.dp
+private val FADE_RUN = 60.dp
 
 /**
  * The blur along the very top edge, where it is at its strongest: enough that
  * whatever scrolls under the status bar reads as frosted rather than legible.
  */
-private val BLUR_MAX = 24.dp
+private val BLUR_MAX = 14.dp
 
 /**
  * Where down the strip it starts handing over to the page beneath, as a
  * fraction of its height. By here the blur is under half strength.
  */
-private const val FOOT_FADE_START = 0.6f
+private const val FOOT_FADE_START = 0.5f
+
+/** How much of the page colour the very top edge takes on; see [TopFadeBlur]. */
+private const val EDGE_TINT_ALPHA = 0.85f
 
 /** Enough stops that the eased fade does not band across a near-flat colour. */
 private const val FOOT_FADE_STOPS = 8
@@ -61,10 +64,10 @@ private val FootFade = Brush.verticalGradient(
  * status bar and the floating controls is blurred, hardest along the top edge
  * and easing out to none just below the controls.
  *
- * Blur only — no tint, no scrim. What it replaces was a fade to the page's own
- * colour, which hides the content rather than frosting it, and a tint over the
- * blur would bring that wash back. Eased at both ends of the ramp, so neither
- * where it starts to give out nor where it stops shows as a line.
+ * A lighter blur eased off over a taller run, with a soft fade to the page
+ * colour along the very top: blur alone, strong and short, read as a solid
+ * block with white text glowing through it. Eased at both ends of the ramp, so
+ * neither where it starts to give out nor where it stops shows as a line.
  *
  * [pageColor] is what shows where the blur has nothing to sample: past the top
  * of the screen. Haze lays it under the blurred content, so along the top edge
@@ -93,6 +96,16 @@ fun TopFadeBlur(
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
+                // A soft fade to the page colour at the very top, as iOS's
+                // scroll edge does, so text passing under the status bar settles
+                // into the page instead of smearing into a glow.
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to pageColor.copy(alpha = EDGE_TINT_ALPHA),
+                        0.4f to pageColor.copy(alpha = EDGE_TINT_ALPHA * 0.55f),
+                        1f to Color.Transparent,
+                    ),
+                )
                 drawRect(FootFade, blendMode = BlendMode.DstIn)
             }
             .hazeEffect(state = hazeState) {
@@ -101,8 +114,10 @@ fun TopFadeBlur(
                 blurRadius = BLUR_MAX
                 noiseFactor = 0f
                 inputScale = HazeInputScale.Fixed(0.33f)
+                // Strongest along the top edge, easing off early and gently
+                // over a taller run, so no band of even blur reads as a block.
                 progressive = HazeProgressive.verticalGradient(
-                    easing = EaseInOut,
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
                     startIntensity = 1f,
                     endIntensity = 0f,
                 )
