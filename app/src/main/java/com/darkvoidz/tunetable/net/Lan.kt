@@ -85,6 +85,7 @@ object Lan {
 
     @Suppress("DEPRECATION")
     fun link(): Link? {
+        if (!::app.isInitialized) return null
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
         val vpn = cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
         for (network in cm.allNetworks) {

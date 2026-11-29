@@ -83,6 +83,7 @@ class WiimPlayback(
     private var pollJob: Job? = null
     private var loadJob: Job? = null
     private var volumeJob: Job? = null
+    private var volumeSetAt = 0L
     private val relay = Relay()
 
     override val playWhenReady: Boolean get() = wantsPlay
@@ -195,6 +196,7 @@ class WiimPlayback(
     override fun setVolume(fraction: Float) {
         val level = fraction.coerceIn(0f, 1f)
         WiimController.onVolume(level)
+        volumeSetAt = SystemClock.elapsedRealtime()
         sink?.onRemoteVolumeChanged()
         volumeJob?.cancel()
         volumeJob = scope.launch {
@@ -238,6 +240,8 @@ class WiimPlayback(
         requestedAt = loadStartedAt
         pendingSeekMs = positionMs
         pendingPause = !play
+        // Whatever the speaker reads or reports from here on is not this track yet.
+        relay.forget()
         sink?.onRemotePlaybackChanged()
         if (item == null) return
         loadJob = scope.launch {
@@ -285,7 +289,7 @@ class WiimPlayback(
 
     private fun onStatus(s: WiimController.PlayerStatus) {
         val now = SystemClock.elapsedRealtime()
-        if (s.volume in 0..100 && (s.volume / 100f) != WiimController.volume.value) {
+        if (s.volume in 0..100 && (s.volume / 100f) != WiimController.volume.value && now - volumeSetAt > SEEK_GRACE_MS) {
             WiimController.onVolume(s.volume / 100f)
             sink?.onRemoteVolumeChanged()
         }
@@ -408,6 +412,11 @@ class WiimPlayback(
             allowed = deviceAddress
             fetched = false
             return "http://${link.address.hostAddress}:${socket.localPort}/s/$token.${extensionFor(source.mimeType)}"
+        }
+
+        fun forget() {
+            current = null
+            fetched = false
         }
 
         @Synchronized
