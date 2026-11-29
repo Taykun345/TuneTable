@@ -99,7 +99,7 @@ object SourceFormats {
                 DetectedFormat.Unsupported("That is not a web address TuneTable can open"),
             )
         }
-        cleartextAddonRefusal(url, cleartextAllowed = com.music.bitchord.data.sources.cleartextPermitted(url))?.let { refusal ->
+        cleartextAddonRefusal(url, cleartextAllowed = com.darkvoidz.tunetable.data.sources.cleartextPermitted(url))?.let { refusal ->
             return@withContext Result.success(DetectedFormat.Unsupported(refusal))
         }
 

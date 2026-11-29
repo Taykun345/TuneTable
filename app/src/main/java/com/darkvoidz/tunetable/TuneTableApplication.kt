@@ -234,7 +234,7 @@ class TuneTableApplication : Application(), SingletonImageLoader.Factory, Config
         PlaylistSync.init(this)
         // Before anything could run a scheduled backup: its worker reads the
         // account and the schedule this loads.
-        com.music.bitchord.data.backup.DriveBackup.init(this)
+        com.darkvoidz.tunetable.data.backup.DriveBackup.init(this)
         // Initialize LastFM with saved settings if available
         initLastfm()
         // The public "apps open right now" count; see Presence.
@@ -248,8 +248,8 @@ class TuneTableApplication : Application(), SingletonImageLoader.Factory, Config
         // thread, because deleting files is not something the first frame should
         // wait for, and the age guard means nothing in flight can match.
         CoroutineScope(Dispatchers.IO).launch {
-            Downloads.reclaimOrphanedPackages(this@BitChordApplication)
-            Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
+            Downloads.reclaimOrphanedPackages(this@TuneTableApplication)
+            Downloads.reclaimOrphanedArtwork(this@TuneTableApplication)
         }
         // Listens queued before the app was killed go out now rather than
         // waiting for the next play to trigger a flush. Off the joined thread:

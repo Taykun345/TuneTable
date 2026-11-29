@@ -11,13 +11,13 @@ class CredentialBackupPolicyTest {
 
     /** Every credential or Keystore-bound store, and the party identity. */
     private val excluded = listOf(
-        "bitchord_tester.xml",
-        "bitchord_tester_secure.xml",
-        "bitchord_addon_auth.xml",
-        "bitchord_addon_auth_secure.xml",
-        "bitchord_listen_together.xml",
-        "bitchord_party_secret.xml",
-        "bitchord_party_secret_plain.xml",
+        "tunetable_tester.xml",
+        "tunetable_tester_secure.xml",
+        "tunetable_addon_auth.xml",
+        "tunetable_addon_auth_secure.xml",
+        "tunetable_listen_together.xml",
+        "tunetable_party_secret.xml",
+        "tunetable_party_secret_plain.xml",
     )
 
     @Test
