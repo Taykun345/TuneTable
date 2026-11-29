@@ -45,6 +45,9 @@ fun VinylSoundPage(contentPadding: PaddingValues) {
     val preset by VinylSettings.preset.collectAsStateWithLifecycle()
     val amounts by VinylSettings.amounts.collectAsStateWithLifecycle()
     val on = preset != VinylPreset.OFF
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+    ) {
     LazyColumn(contentPadding = contentPadding) {
         item {
             Row(
@@ -129,6 +132,7 @@ fun VinylSoundPage(contentPadding: PaddingValues) {
         }
         item { Spacer(Modifier.height(24.dp)) }
     }
+}
 }
 
 @Composable

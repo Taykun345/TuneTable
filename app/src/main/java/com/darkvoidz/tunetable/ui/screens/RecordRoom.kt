@@ -6,6 +6,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -96,8 +101,8 @@ fun RecordRoomCards(onOpenCrate: () -> Unit, onOpenShelf: () -> Unit, crateArt: 
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .offset(x = (-8 - i * 14).dp, y = (-8 - i * 6).dp)
-                        .size(58.dp)
+                        .offset(x = (-2 - i * 12).dp, y = (-2 - i * 5).dp)
+                        .size(46.dp)
                         .rotate(10f - i * 9f)
                         .shadow(6.dp, RoundedCornerShape(6.dp))
                         .clip(RoundedCornerShape(6.dp))
@@ -114,15 +119,15 @@ fun RecordRoomCards(onOpenCrate: () -> Unit, onOpenShelf: () -> Unit, crateArt: 
             Row(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 10.dp, bottom = 12.dp),
+                    .padding(end = 2.dp, bottom = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 listOf(
-                    Color(0xFFE76F51) to 54, Color(0xFF2A9D8F) to 60, Color(0xFFE9C46A) to 50,
-                    Color(0xFF8E7DBE) to 62, Color(0xFFF4A261) to 56,
+                    Color(0xFFE76F51) to 40, Color(0xFF2A9D8F) to 46, Color(0xFFE9C46A) to 38,
+                    Color(0xFF8E7DBE) to 48, Color(0xFFF4A261) to 42,
                 ).forEach { (c, h) ->
-                    Box(Modifier.width(9.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(c))
+                    Box(Modifier.width(8.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(c))
                 }
             }
         }
@@ -137,9 +142,10 @@ private fun RoomCard(
     modifier: Modifier = Modifier,
     art: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     Box(
         modifier
-            .height(138.dp)
+            .height(150.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(
                 Brush.linearGradient(
@@ -150,7 +156,7 @@ private fun RoomCard(
             .padding(14.dp),
     ) {
         art()
-        Column(Modifier.width(110.dp)) {
+        Column(Modifier.fillMaxWidth(0.68f)) {
             Text(
                 label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
@@ -159,8 +165,9 @@ private fun RoomCard(
                 color = Accent.Icon,
             )
             Spacer(Modifier.height(4.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3)
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3)
         }
+    }
     }
 }
 
@@ -183,6 +190,18 @@ fun CrateDiggingPage(
         }
         return
     }
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+    CrateBody(items, onOpen, onPlay, contentPadding)
+    }
+}
+
+@Composable
+private fun CrateBody(
+    items: List<ShelfItem>,
+    onOpen: (ShelfItem) -> Unit,
+    onPlay: (ShelfItem) -> Unit,
+    contentPadding: PaddingValues,
+) {
     var index by remember { mutableIntStateOf(0) }
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -194,12 +213,18 @@ fun CrateDiggingPage(
             .fillMaxSize()
             .padding(contentPadding),
     ) {
-        val side = (maxWidth - 64.dp).coerceAtMost(320.dp)
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // As big as the height leaves room for under it: title, buttons, hint.
+        val side = minOf(maxWidth - 120.dp, maxHeight - 330.dp, 300.dp).coerceAtLeast(150.dp)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(side + 90.dp)
+                    .height(side + 96.dp)
                     .pointerInput(items.size) {
                         detectVerticalDragGestures(
                             onDragEnd = {
@@ -255,23 +280,19 @@ fun CrateDiggingPage(
                         letterSpacing = 3.sp,
                     )
                 }
-                // The one pulled out, following the finger.
-                AsyncImage(
-                    model = current.thumbnailUrl?.artworkAt(HEADER_ART_PX),
-                    contentDescription = current.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
+                // The one pulled out, following the finger, its record sliding
+                // out of the sleeve.
+                Box(
+                    Modifier
                         .padding(top = 8.dp)
                         .graphicsLayer {
                             translationY = drag.value * 0.6f
                             rotationZ = -3f + drag.value / 80f
                         }
-                        .size(side)
-                        .shadow(24.dp, RoundedCornerShape(12.dp))
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF2A2A2A))
                         .clickable { onOpen(current) },
-                )
+                ) {
+                    SleeveWithRecord(coverUrl = current.thumbnailUrl, size = side, spinning = true, sharp = true)
+                }
             }
             Spacer(Modifier.height(14.dp))
             Text(
@@ -375,6 +396,7 @@ fun RecordShelfPage(
         return
     }
     var picked by remember { mutableStateOf(list.first()) }
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -399,12 +421,8 @@ fun RecordShelfPage(
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AsyncImage(
-                    model = picked.artworkUrl?.artworkAt(CARD_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(84.dp).shadow(8.dp, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)),
-                )
+                SleeveWithRecord(coverUrl = picked.artworkUrl, size = 84.dp, spinning = true)
+                Spacer(Modifier.width(30.dp))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(picked.title, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     picked.subtitle?.let {
@@ -429,7 +447,7 @@ fun RecordShelfPage(
         items(list.chunked(SPINES_PER_SHELF)) { shelf ->
             Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(176.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp).height(150.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
@@ -457,15 +475,18 @@ fun RecordShelfPage(
         }
     }
 }
+}
 
 /** One record on the shelf, edge on: a slice of its cover, its title down the spine. */
 @Composable
 private fun Spine(entry: RankedEntry, raised: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val lift by animateDpAsState(if (raised) 0.dp else 24.dp, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow), label = "spine")
+    // Raised by moving it, not by padding: the spring overshoots, and a
+    // padding taken below zero on the way is a crash.
+    val lift by animateDpAsState(if (raised) -20.dp else 0.dp, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow), label = "spine")
     Box(
         modifier
-            .padding(top = lift)
-            .height(176.dp - lift)
+            .height(150.dp)
+            .graphicsLayer { translationY = lift.toPx() }
             .clip(RoundedCornerShape(3.dp))
             .clickable(onClick = onClick),
     ) {
@@ -487,10 +508,99 @@ private fun Spine(entry: RankedEntry, raised: Boolean, onClick: () -> Unit, modi
             modifier = Modifier
                 .align(Alignment.Center)
                 .graphicsLayer { rotationZ = -90f }
-                .width(150.dp),
+                .width(140.dp),
         )
     }
 }
 
 private const val SHELF_MAX = 40
 private const val SPINES_PER_SHELF = 8
+
+/**
+ * A sleeve with its record slid half out of the right-hand side: the cover
+ * on the sleeve, and the same cover as the record's label, the record slowly
+ * turning when [spinning].
+ */
+@Composable
+fun SleeveWithRecord(coverUrl: String?, size: androidx.compose.ui.unit.Dp, spinning: Boolean, sharp: Boolean = false) {
+    val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "record")
+    val angle by turn.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(8_000, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "record angle",
+    )
+    Box(Modifier.size(size)) {
+        // The record, behind the sleeve and out to its right.
+        Box(
+            Modifier
+                .offset(x = size * 0.38f)
+                .size(size * 0.96f)
+                .align(Alignment.Center)
+                .graphicsLayer { rotationZ = if (spinning) angle else 0f },
+        ) { VinylDisc(coverUrl) }
+        AsyncImage(
+            model = coverUrl?.artworkAt(if (sharp) HEADER_ART_PX else CARD_ART_PX),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .shadow(16.dp, RoundedCornerShape(if (sharp) 12.dp else 8.dp))
+                .clip(RoundedCornerShape(if (sharp) 12.dp else 8.dp))
+                .background(Color(0xFF2A2A2A)),
+        )
+    }
+}
+
+/** A vinyl record: grooves, a sheen, and [coverUrl] as its round label. */
+@Composable
+fun VinylDisc(coverUrl: String?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = this.size.minDimension / 2f
+            drawCircle(
+                Brush.radialGradient(
+                    0f to Color(0xFF1C1C1C),
+                    0.6f to Color(0xFF0B0B0B),
+                    1f to Color(0xFF161616),
+                    center = center,
+                    radius = r,
+                ),
+                radius = r,
+            )
+            var g = r * 0.97f
+            var i = 0
+            while (g > r * 0.40f) {
+                drawCircle(
+                    color = Color.White.copy(alpha = if (i % 2 == 0) 0.06f else 0.03f),
+                    radius = g,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f),
+                )
+                g -= r * 0.03f
+                i++
+            }
+            drawCircle(
+                Brush.sweepGradient(
+                    0f to Color.Transparent,
+                    0.10f to Color.White.copy(alpha = 0.12f),
+                    0.18f to Color.Transparent,
+                    0.55f to Color.Transparent,
+                    0.62f to Color.White.copy(alpha = 0.08f),
+                    0.70f to Color.Transparent,
+                    1f to Color.Transparent,
+                    center = center,
+                ),
+                radius = r,
+            )
+        }
+        AsyncImage(
+            model = coverUrl?.artworkAt(CARD_ART_PX),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(0.36f).clip(CircleShape).background(Color(0xFF333333)),
+        )
+        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFDDDDDD)))
+    }
+}
