@@ -213,6 +213,30 @@ object Downloads {
 
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
 
+    /**
+     * Start draining a queue a previous process left behind, now that the app
+     * is on screen.
+     *
+     * [init] restores the journal and leaves the wake-up to
+     * [DownloadRecoveryWorker], which is right for a process started in the
+     * background. But after the app is force-stopped, Android holds that work
+     * back, and the restored rows sat on "Queued" while the person looking at
+     * them waited. An app in the foreground may always start its foreground
+     * service, so this starts it straight away; the worker stays scheduled in
+     * case the start is refused anyway.
+     */
+    fun resumeInterrupted(context: Context) {
+        if (!hasPersistedJobs() || serviceDrainingHere()) return
+        val app = context.applicationContext
+        serviceStartRequestedAtMs = SystemClock.elapsedRealtime()
+        runCatching {
+            ContextCompat.startForegroundService(app, Intent(app, DownloadService::class.java))
+        }.onFailure {
+            serviceStartRequestedAtMs = 0L
+            Log.w(TAG, "could not resume interrupted downloads: ${it.message}")
+        }
+    }
+
     /** Set by [DownloadService] for its lifetime. */
     @Volatile
     internal var serviceAlive = false

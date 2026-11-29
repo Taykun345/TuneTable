@@ -240,6 +240,16 @@ class TuneTableApplication : Application(), SingletonImageLoader.Factory, Config
         // The public "apps open right now" count; see Presence.
         com.darkvoidz.tunetable.data.presence.AndroidPresence.install(this)
         backgroundInit.join()
+        // Downloads a force stop interrupted pick up as soon as the app is on
+        // screen, rather than waiting on recovery work Android may hold back
+        // (see [Downloads.resumeInterrupted]).
+        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
+                    Downloads.resumeInterrupted(this@TuneTableApplication)
+                }
+            },
+        )
         // Offline packages no record points at are reclaimed away from the
         // startup path: a save interrupted by process death, or a re-download
         // whose directory moved, leaves the whole package — segments, lyrics
