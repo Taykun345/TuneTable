@@ -1478,4 +1478,7 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
+    <string name="lan_nothing_title">찾지 못했습니다</string>
+    <string name="lan_no_wifi">이 휴대전화를 기기와 같은 Wi-Fi 네트워크에 연결하세요.</string>
+    <string name="lan_nothing_found">기기가 켜져 있고 이 Wi-Fi 네트워크에 있는지 확인하세요. 이 휴대전화의 VPN이나 기기를 서로 분리하는 게스트 네트워크 때문에 보이지 않을 수 있습니다.</string>
 </resources>

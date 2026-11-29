@@ -533,6 +533,9 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="lan_nothing_title">Nothing found</string>
+    <string name="lan_no_wifi">Connect this phone to the same Wi-Fi network as the device.</string>
+    <string name="lan_nothing_found">Check the device is on and on this Wi-Fi network. A VPN on this phone, or a guest network that keeps devices apart, can hide it.</string>
     <string name="audio_pipeline_subtitle">Live signal path, decoder to output</string>
     <string name="pipeline_track_info">Track Info</string>
     <string name="pipeline_decoder">Decoder</string>

@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.darkvoidz.tunetable.R
 import com.darkvoidz.tunetable.playback.cast.CastController
+import com.darkvoidz.tunetable.playback.wiim.WiimController
+import androidx.compose.ui.platform.LocalContext
 import com.darkvoidz.tunetable.ui.haptics.Haptic
 import com.darkvoidz.tunetable.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
@@ -68,6 +70,9 @@ fun CastDialog(
     modifier: Modifier = Modifier,
 ) {
     val cast by CastController.state.collectAsStateWithLifecycle()
+    val wiim by WiimController.state.collectAsStateWithLifecycle()
+    val wiimHint by WiimController.hint.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val haptics = rememberHaptics()
     // Set by tapping a receiver, so the popup closes itself when that receiver
     // connects — but not when somebody opens it while already casting.
@@ -77,9 +82,16 @@ fun CastDialog(
         val stop = CastController.discover(active = true)
         onDispose(stop)
     }
-    LaunchedEffect(cast.connectedName, picked) {
-        if (picked && cast.connectedName != null) onDismiss()
+    DisposableEffect(Unit) {
+        val stop = WiimController.discover(context)
+        onDispose(stop)
     }
+    LaunchedEffect(cast.connectedName, wiim.connectedName, picked) {
+        if (picked && (cast.connectedName ?: wiim.connectedName) != null) onDismiss()
+    }
+    // A WiiM that is also a Cast receiver is listed once, as the receiver.
+    val castNames = cast.devices.map { it.name.lowercase() }.toSet()
+    val speakers = wiim.devices.filter { it.connected || it.name.lowercase() !in castNames }
 
     AudioPopupCard(
         hazeState = hazeState,
@@ -91,12 +103,13 @@ fun CastDialog(
         badge = Icons.Rounded.Cast,
         // Stop casting, while there is something to stop, as a quiet pill over Done.
         footer = {
-            if (cast.casting) {
+            if (cast.casting || wiim.casting) {
                 PopupPillButton(
                     label = stringResource(R.string.cast_stop),
                     onClick = {
                         haptics.play(Haptic.Select)
-                        CastController.disconnect(resumeHere = true)
+                        if (cast.casting) CastController.disconnect(resumeHere = true)
+                        if (wiim.casting) WiimController.disconnect(resumeHere = true)
                         onDismiss()
                     },
                     primary = false,
@@ -110,8 +123,8 @@ fun CastDialog(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (cast.devices.isEmpty()) {
-                SearchingRow()
+            if (cast.devices.isEmpty() && speakers.isEmpty()) {
+                SearchingRow(wiimHint)
             } else {
                 cast.devices.forEach { device ->
                     CastDeviceRow(
@@ -122,7 +135,23 @@ fun CastDialog(
                             if (!device.connected) {
                                 haptics.play(Haptic.Select)
                                 picked = true
+                                if (wiim.casting) WiimController.disconnect(resumeHere = false)
                                 CastController.connect(device.id)
+                            }
+                        },
+                    )
+                }
+                speakers.forEach { device ->
+                    CastDeviceRow(
+                        name = device.name,
+                        connecting = device.connecting,
+                        connected = device.connected,
+                        onClick = {
+                            if (!device.connected) {
+                                haptics.play(Haptic.Select)
+                                picked = true
+                                if (cast.casting) CastController.disconnect(resumeHere = false)
+                                WiimController.connect(device.id)
                             }
                         },
                     )
@@ -240,27 +269,30 @@ private fun CastDeviceRow(
 
 /** Shown until the first receiver turns up; it is also what an empty network looks like. */
 @Composable
-private fun SearchingRow() {
+private fun SearchingRow(hint: Int?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(28.dp),
-            color = Accent.Icon,
-            trackColor = Color.White.copy(alpha = 0.15f),
-            strokeWidth = 3.dp,
-        )
-        Spacer(Modifier.height(12.dp))
+        // The scan carries on after it has given up hope; only the words change.
+        if (hint == null) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(28.dp),
+                color = Accent.Icon,
+                trackColor = Color.White.copy(alpha = 0.15f),
+                strokeWidth = 3.dp,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         Text(
-            text = stringResource(R.string.cast_searching),
+            text = stringResource(if (hint == null) R.string.cast_searching else R.string.lan_nothing_title),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.W600),
             color = Color.White,
         )
         Text(
-            text = stringResource(R.string.cast_searching_hint),
+            text = stringResource(hint ?: R.string.cast_searching_hint),
             modifier = Modifier.padding(top = 4.dp),
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
             color = Color.White.copy(alpha = 0.68f),

@@ -1653,4 +1653,7 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
+    <string name="lan_nothing_title">לא נמצא דבר</string>
+    <string name="lan_no_wifi">חברו את הטלפון לאותה רשת Wi-Fi של המכשיר.</string>
+    <string name="lan_nothing_found">ודאו שהמכשיר דולק ומחובר לרשת ה-Wi-Fi הזו. VPN בטלפון, או רשת אורחים שמפרידה בין מכשירים, עלולים להסתיר אותו.</string>
 </resources>

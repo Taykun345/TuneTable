@@ -31,6 +31,7 @@ import com.darkvoidz.tunetable.playback.AutoMixVisualFeed
 import com.darkvoidz.tunetable.playback.audio.bitperfect.BitPerfectOutput
 import com.darkvoidz.tunetable.playback.audio.bitperfect.DacVolume
 import com.darkvoidz.tunetable.playback.cast.CastController
+import com.darkvoidz.tunetable.playback.wiim.WiimController
 import com.darkvoidz.tunetable.ui.components.backdrop.backdrops.SnapshotBackdrop
 import com.darkvoidz.tunetable.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.darkvoidz.tunetable.ui.components.backdrop.backdrops.snapshotBackdropSource
@@ -167,10 +168,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun rememberAudioOutputs(): List<AudioOutputDevice> {
         val outputs = rememberAndroidAudioOutputs()
         val cast by CastController.state.collectAsStateWithLifecycle()
+        val wiim by WiimController.state.collectAsStateWithLifecycle()
         val watch by WearBridge.watchOutput.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
         // playing, so none of them is lit; the Cast or watch row is.
-        return if (cast.casting || watch.active) outputs.map { it.copy(isActive = false) } else outputs
+        return if (cast.casting || wiim.casting || watch.active) outputs.map { it.copy(isActive = false) } else outputs
     }
 
     @Composable
@@ -180,6 +182,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // Picking an output of this phone is picking this phone: the receiver
         // is let go of, and the music carries on here if it was playing.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = true)
+        if (WiimController.state.value.casting) WiimController.disconnect(resumeHere = true)
         AudioRouting.select(id)
         WearBridge.leaveWatchOutput()
     }
@@ -196,6 +199,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // One speaker at a time: a receiver lets go first, quietly, and the
         // watch picks the queue up from where the phone's player is.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+        if (WiimController.state.value.casting) WiimController.disconnect(resumeHere = false)
         WearBridge.selectWatchOutput()
     }
 
@@ -243,9 +247,14 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override val castState: StateFlow<CastUi> by lazy {
         CastController.ensureStarted(app)
-        CastController.state
-            .map { CastUi(supported = it.supported, connectedName = it.connectedName, connecting = it.connecting) }
-            .stateIn(scope, SharingStarted.Eagerly, CastUi())
+        // One picker for both kinds; WiiM needs no Play Services, so it is always there.
+        combine(CastController.state, WiimController.state) { cast, wiim ->
+            CastUi(
+                supported = true,
+                connectedName = cast.connectedName ?: wiim.connectedName,
+                connecting = cast.connecting || wiim.connecting,
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, CastUi())
     }
 
     @Composable
@@ -323,13 +332,18 @@ private class CastAwareVolume(
 ) : SystemVolume {
     override val level: StateFlow<Float> = combine(
         system.level,
-        CastController.volume,
-        CastController.state.map { it.casting },
+        combine(CastController.volume, CastController.state, WiimController.volume, WiimController.state) { cast, castState, wiim, wiimState ->
+            when {
+                castState.casting -> cast
+                wiimState.casting -> wiim
+                else -> null
+            }
+        },
         WearBridge.watchOutput,
         DacVolume.level,
-    ) { phone, receiver, casting, watch, dac ->
+    ) { phone, receiver, watch, dac ->
         when {
-            casting -> receiver
+            receiver != null -> receiver
             watch.active -> watch.volume
             // Direct USB: the music stream no longer reaches the DAC, so its
             // own hardware volume is the only one that means anything.
@@ -342,6 +356,7 @@ private class CastAwareVolume(
     override fun set(level: Float) {
         when {
             CastController.state.value.casting -> CastController.setVolume(level)
+            WiimController.state.value.casting -> WiimController.setVolume(level)
             WearBridge.watchOutput.value.active -> WearBridge.setWatchVolume(level)
             DacVolume.level.value != null -> DacVolume.set(level)
             else -> system.set(level)

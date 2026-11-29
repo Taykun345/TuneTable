@@ -1614,4 +1614,7 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
+    <string name="lan_nothing_title">找不到裝置</string>
+    <string name="lan_no_wifi">請將這部手機連接到與裝置相同的 Wi-Fi 網絡。</string>
+    <string name="lan_nothing_found">請確認裝置已開機並在這個 Wi-Fi 網絡中。這部手機上的 VPN，或會隔離裝置的訪客網絡，可能令它無法被找到。</string>
 </resources>

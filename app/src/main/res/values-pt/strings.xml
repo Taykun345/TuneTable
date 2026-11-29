@@ -1653,4 +1653,7 @@
     <string name="accent_presets">Presets</string>
     <string name="accent_custom">Custom</string>
     <string name="accent_use_this_colour">Use this colour</string>
+    <string name="lan_nothing_title">Nada encontrado</string>
+    <string name="lan_no_wifi">Conecte este telefone à mesma rede Wi-Fi do dispositivo.</string>
+    <string name="lan_nothing_found">Verifique se o dispositivo está ligado e nesta rede Wi-Fi. Uma VPN neste telefone, ou uma rede de convidados que isola dispositivos, pode escondê-lo.</string>
 </resources>
