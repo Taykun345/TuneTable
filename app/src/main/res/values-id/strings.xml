@@ -1533,6 +1533,7 @@
     <string name="drive_over_cellular_subtitle">Jika nonaktif, sinkronisasi otomatis menunggu Wi-Fi</string>
 
     <!-- Not yet translated: shown in English until a translation is added. -->
+    <string name="jump_back_in">Jump back in</string>
     <string name="vinyl_sound">Vinyl sound</string>
     <string name="vinyl_sound_subtitle">Record crackle and warmth, or Lo-fi: any song slowed, muffled and softly echoing</string>
     <string name="vinyl_sound_switch">Make it sound like a record</string>
