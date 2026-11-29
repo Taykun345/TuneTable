@@ -1,5 +1,5 @@
 ---
-title: TuneTable terms of use
+title: Terms of use
 ---
 
 # TuneTable terms of use

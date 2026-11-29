@@ -1,5 +1,5 @@
 ---
-title: TuneTable privacy policy
+title: Privacy policy
 ---
 
 # TuneTable privacy policy
