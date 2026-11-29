@@ -6,7 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.core.animateFloat
@@ -36,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -185,8 +183,6 @@ fun CrateDiggingPage(
     onOpen: (ShelfItem) -> Unit,
     onPlay: (ShelfItem) -> Unit,
     contentPadding: PaddingValues,
-    isPlaying: Boolean = false,
-    onTogglePause: () -> Unit = {},
 ) {
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
@@ -195,7 +191,7 @@ fun CrateDiggingPage(
         return
     }
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-    CrateBody(items, onOpen, onPlay, contentPadding, isPlaying, onTogglePause)
+    CrateBody(items, onOpen, onPlay, contentPadding)
     }
 }
 
@@ -205,10 +201,7 @@ private fun CrateBody(
     onOpen: (ShelfItem) -> Unit,
     onPlay: (ShelfItem) -> Unit,
     contentPadding: PaddingValues,
-    isPlaying: Boolean,
-    onTogglePause: () -> Unit,
 ) {
-    var started by remember { mutableStateOf<String?>(null) }
     var index by remember { mutableIntStateOf(0) }
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -335,17 +328,20 @@ private fun CrateBody(
                 ) {
                     Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.widget_previous))
                 }
-                RecordPlayButton(
-                    recordId = current.browseId,
-                    isPlaying = isPlaying,
-                    onPlay = { onPlay(current) },
-                    onTogglePause = onTogglePause,
-                    size = 52.dp,
-                    started = started,
-                    onStarted = { started = it },
-                    label = stringResource(R.string.play),
-                    modifier = Modifier.weight(1f).height(52.dp),
-                )
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clip(CircleShape)
+                        .accentFill(CircleShape)
+                        .clickable { onPlay(current) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Accent.OnFill)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.play), color = Accent.OnFill, fontWeight = FontWeight.Bold)
+                }
                 Box(
                     Modifier
                         .height(52.dp)
@@ -379,13 +375,6 @@ fun RecordShelfPage(
     onOpen: (RankedEntry) -> Unit,
     onPlay: (RankedEntry) -> Unit,
     contentPadding: PaddingValues,
-    isPlaying: Boolean = false,
-    onTogglePause: () -> Unit = {},
-    /**
-     * The album or playlist the last song was played from — Home's old "Jump
-     * back in" — pulled out first when the shelf opens. Null when there is none.
-     */
-    jumpBackIn: RankedEntry? = null,
 ) {
     var albums by remember { mutableStateOf<List<RankedEntry>?>(null) }
     LaunchedEffect(Unit) {
@@ -401,26 +390,28 @@ fun RecordShelfPage(
         }
         return
     }
-    if (list.isEmpty() && jumpBackIn == null) {
+    if (list.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(contentPadding).padding(32.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.shelf_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
-    // Opens on where you left off: that record if it is on the shelf, else
-    // pulled out on its own; the most played otherwise.
-    val resume = jumpBackIn?.let { jb -> list.firstOrNull { it.browseId == jb.browseId } ?: jb }
-    var picked by remember { mutableStateOf(resume ?: list.first()) }
-    var started by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf(list.first()) }
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+    ) {
+        item {
             Text(
                 stringResource(R.string.shelf_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
             )
-        // The chosen record's sleeve, held at the top while the shelves scroll under it.
+        }
+        // The chosen record's sleeve, kept at the top, the shelves below it.
+        item {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -439,32 +430,21 @@ fun RecordShelfPage(
                         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
-                        if (picked.browseId == jumpBackIn?.browseId) {
-                            stringResource(R.string.jump_back_in)
-                        } else {
-                            stringResource(R.string.shelf_plays, picked.plays)
-                        },
+                        stringResource(R.string.shelf_plays, picked.plays),
                         color = Accent.Icon,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 }
-                RecordPlayButton(
-                    recordId = picked.browseId,
-                    isPlaying = isPlaying,
-                    onPlay = { onPlay(picked) },
-                    onTogglePause = onTogglePause,
-                    size = 48.dp,
-                    started = started,
-                    onStarted = { started = it },
-                    modifier = Modifier.size(48.dp),
-                )
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).accentFill(CircleShape).clickable { onPlay(picked) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.play), tint = Accent.OnFill)
+                }
             }
-    LazyColumn(
-        Modifier.weight(1f),
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-    ) {
+        }
         items(list.chunked(SPINES_PER_SHELF)) { shelf ->
             Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
                 Row(
@@ -496,7 +476,6 @@ fun RecordShelfPage(
         }
     }
 }
-    }
 }
 
 /** One record on the shelf, edge on: a slice of its cover, its title down the spine. */
@@ -624,90 +603,5 @@ fun VinylDisc(coverUrl: String?, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize(0.36f).clip(CircleShape).background(Color(0xFF333333)),
         )
         Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFDDDDDD)))
-    }
-}
-
-/**
- * Play for a record in the record room, which turns into Pause — with a little
- * spring and a ring that pulses out — the moment the record starts, so a tap
- * plainly did something. A second tap pauses; a third carries on.
- */
-@Composable
-fun RecordPlayButton(
-    recordId: String?,
-    isPlaying: Boolean,
-    onPlay: () -> Unit,
-    onTogglePause: () -> Unit,
-    size: androidx.compose.ui.unit.Dp,
-    started: String?,
-    onStarted: (String?) -> Unit,
-    modifier: Modifier = Modifier,
-    label: String? = null,
-) {
-    // From the tap until the player says it is playing: the songs may still be fetching.
-    var pending by remember(recordId) { mutableStateOf(false) }
-    LaunchedEffect(pending, isPlaying) {
-        if (pending && isPlaying) pending = false
-        if (pending) { kotlinx.coroutines.delay(8_000); pending = false }
-    }
-    val ours = recordId != null && started == recordId
-    val showPause = ours && (isPlaying || pending)
-    val pulse = remember { Animatable(0f) }
-    LaunchedEffect(showPause) {
-        if (showPause) { pulse.snapTo(0f); pulse.animateTo(1f, androidx.compose.animation.core.tween(600)) }
-    }
-    Box(modifier, contentAlignment = Alignment.Center) {
-        // The ring that pulses out as the record starts.
-        Box(
-            Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    val p = pulse.value
-                    scaleX = 1f + p * 0.35f; scaleY = 1f + p * 0.35f
-                    alpha = if (p in 0.001f..0.999f) (1f - p) * 0.6f else 0f
-                }
-                .clip(CircleShape)
-                .accentFill(CircleShape),
-        )
-        Row(
-            Modifier
-                .matchParentSize()
-                .clip(CircleShape)
-                .accentFill(CircleShape)
-                .clickable {
-                    when {
-                        showPause -> onTogglePause()
-                        ours && !isPlaying -> onTogglePause()
-                        else -> { onStarted(recordId); pending = true; onPlay() }
-                    }
-                },
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            androidx.compose.animation.AnimatedContent(
-                targetState = showPause,
-                transitionSpec = {
-                    (androidx.compose.animation.scaleIn(spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), initialScale = 0.4f) +
-                        androidx.compose.animation.fadeIn()) togetherWith
-                        (androidx.compose.animation.scaleOut(targetScale = 0.4f) + androidx.compose.animation.fadeOut())
-                },
-                label = "play-pause",
-            ) { paused ->
-                Icon(
-                    if (paused) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = stringResource(if (paused) R.string.widget_pause else R.string.play),
-                    tint = Accent.OnFill,
-                    modifier = Modifier.size(size * 0.48f),
-                )
-            }
-            if (label != null) {
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    if (showPause) stringResource(R.string.widget_pause) else label,
-                    color = Accent.OnFill,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
     }
 }

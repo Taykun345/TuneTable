@@ -945,14 +945,8 @@ private fun TuneTableApp(
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null) {
+        if (loaded != null && (hideHomeVideos || hideRecents)) {
             var shelves = loaded.data
-            // Rows of nothing but albums and singles ("Albums & singles" and
-            // the like) live in Crate digging now, not on Home. Told apart by
-            // what is in them, so it holds in every language.
-            shelves = shelves.filterNot { shelf ->
-                shelf.items.size >= 3 && shelf.items.all { it.videoId == null && it.browseId?.startsWith("MPRE") == true }
-            }
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
             UiState.Success(shelves)
@@ -962,9 +956,8 @@ private fun TuneTableApp(
     }
     // Crate digging's records: the albums and playlists Home is recommending,
     // each once, in the order Home has them.
-    // From the whole feed, the album rows Home no longer shows included.
-    val crateItems = remember(homeState) {
-        (homeState as? UiState.Success)?.data.orEmpty()
+    val crateItems = remember(visibleHomeState) {
+        (visibleHomeState as? UiState.Success)?.data.orEmpty()
             .flatMap { it.items }
             .filter { it.browseId != null && it.videoId == null && !it.isVideo }
             .distinctBy { it.browseId }
@@ -3261,15 +3254,13 @@ private fun TuneTableApp(
                                         ) { songs -> if (songs.isNotEmpty()) play(songs, 0) }
                                     }
                                 },
-                                isPlaying = player.isPlaying,
-                                onTogglePause = togglePlayPause,
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Shelf) {
                             RecordShelfPage(
                                 onOpen = { entry ->
                                     entry.browseId?.let { id ->
-                                        viewModel.openDetail(id, entry.title, entry.subtitle.orEmpty(), entry.artworkUrl, MainViewModel.browseTypeOf(id, BrowseType.ALBUM))
+                                        viewModel.openDetail(id, entry.title, entry.subtitle.orEmpty(), entry.artworkUrl, BrowseType.ALBUM)
                                     }
                                 },
                                 onPlay = { entry ->
@@ -3280,25 +3271,11 @@ private fun TuneTableApp(
                                                 title = entry.title,
                                                 subtitle = entry.subtitle.orEmpty(),
                                                 thumbnailUrl = entry.artworkUrl,
-                                                type = MainViewModel.browseTypeOf(id, BrowseType.ALBUM),
+                                                type = BrowseType.ALBUM,
                                             ),
                                         ) { songs -> if (songs.isNotEmpty()) play(songs, 0) }
                                     }
                                 },
-                                isPlaying = player.isPlaying,
-                                onTogglePause = togglePlayPause,
-                                jumpBackIn = player.song
-                                    ?.takeIf { it.playbackSourceType == PlaybackSourceType.BROWSE && it.playbackSourceId != null }
-                                    ?.let { song ->
-                                        com.darkvoidz.tunetable.data.stats.RankedEntry(
-                                            title = song.playbackSource ?: song.albumName ?: song.title,
-                                            subtitle = song.artist,
-                                            artworkUrl = song.thumbnailUrl,
-                                            browseId = song.playbackSourceId,
-                                            ms = 0L,
-                                            plays = 0,
-                                        )
-                                    },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Moods) {
@@ -3784,8 +3761,9 @@ private fun TuneTableApp(
                                 },
                                 // Jump back in: the album or playlist the latest song
                                 // was played from, opened as the player's caption does.
-                                // Jump back in now lives on Your shelf, which opens on it.
-                                jumpBackIn = null,
+                                jumpBackIn = player.song
+                                    ?.takeIf { it.playbackSourceType == PlaybackSourceType.BROWSE && it.playbackSourceId != null }
+                                    ?.let { JumpBackIn(it.playbackSource ?: it.albumName ?: it.title, it.thumbnailUrl) },
                                 recordRoom = {
                                     RecordRoomCards(
                                         onOpenCrate = { navigator.push(AppRoute.Crate) },
