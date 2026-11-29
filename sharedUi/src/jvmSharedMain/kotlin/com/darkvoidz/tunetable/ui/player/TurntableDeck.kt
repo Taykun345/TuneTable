@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,6 +98,12 @@ internal fun TurntableDeck(
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
+            // At rest: ask for no frames at all until the platter starts
+            // again, rather than redrawing a record that isn't turning.
+            if (speed.value == 0f) {
+                last = 0L
+                androidx.compose.runtime.snapshotFlow { speed.value }.first { it > 0f }
+            }
             withFrameNanos { now ->
                 if (last != 0L && !dragging) {
                     val dt = (now - last) / 1_000_000f
@@ -173,13 +180,19 @@ internal fun TurntableDeck(
             }
             // The tonearm: lifted off while scrubbing, at rest when nothing
             // plays, otherwise tracking the song across the grooves.
-            val fraction = if (durationMs > 0) (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-            val armDeg = when {
-                dragging -> ARM_START_DEG - 4f
-                !isPlaying && position.positionMs == 0L -> ARM_REST_DEG
-                else -> ARM_START_DEG + (ARM_END_DEG - ARM_START_DEG) * fraction
-            }
-            Tonearm(armDeg, lifted = dragging)
+            // Read while drawing, not here: the playhead moves many times a
+            // second, and only the arm's angle needs to follow it.
+            Tonearm(
+                degrees = {
+                    val fraction = if (durationMs > 0) (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+                    when {
+                        dragging -> ARM_START_DEG - 4f
+                        !isPlaying && position.positionMs == 0L -> ARM_REST_DEG
+                        else -> ARM_START_DEG + (ARM_END_DEG - ARM_START_DEG) * fraction
+                    }
+                },
+                lifted = dragging,
+            )
             scrubTo?.let { ms ->
                 Text(
                     text = "⟲ " + formatClock(ms),
@@ -258,9 +271,10 @@ private fun Record(coverUrl: String?) {
 
 /** The arm, pivoting from the plinth's top-right corner. */
 @Composable
-private fun Tonearm(degrees: Float, lifted: Boolean) {
+private fun Tonearm(degrees: () -> Float, lifted: Boolean) {
     val accent = Accent.Start
     Canvas(Modifier.fillMaxSize()) {
+        val degrees = degrees()
         val pivot = Offset(size.width * 0.86f, size.height * 0.14f)
         val length = size.width * 0.66f
         // The arm hangs down from the pivot; degrees swing it in over the record.

@@ -469,11 +469,13 @@ fun RecordShelfPage(
                     modifier = Modifier.size(48.dp),
                 )
             }
+    // Grouped once per list, not on every tap that raises a spine.
+    val shelves = remember(list) { list.chunked(SPINES_PER_SHELF) }
     LazyColumn(
         Modifier.weight(1f),
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
     ) {
-        items(list.chunked(SPINES_PER_SHELF)) { shelf ->
+        items(shelves) { shelf ->
             Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp).height(150.dp),
@@ -559,15 +561,19 @@ private object CrateMemory {
  */
 @Composable
 fun SleeveWithRecord(coverUrl: String?, size: androidx.compose.ui.unit.Dp, spinning: Boolean, sharp: Boolean = false) {
-    val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "record")
-    val angle by turn.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(8_000, easing = androidx.compose.animation.core.LinearEasing),
-        ),
-        label = "record angle",
-    )
+    // Only a turning record runs a clock: a still one asks for no frames.
+    val angle: androidx.compose.runtime.State<Float>? = if (spinning) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "record").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(8_000, easing = androidx.compose.animation.core.LinearEasing),
+            ),
+            label = "record angle",
+        )
+    } else {
+        null
+    }
     Box(Modifier.size(size)) {
         // The record, behind the sleeve and out to its right.
         Box(
@@ -575,7 +581,7 @@ fun SleeveWithRecord(coverUrl: String?, size: androidx.compose.ui.unit.Dp, spinn
                 .offset(x = size * 0.38f)
                 .size(size * 0.96f)
                 .align(Alignment.Center)
-                .graphicsLayer { rotationZ = if (spinning) angle else 0f },
+                .graphicsLayer { rotationZ = angle?.value ?: 0f },
         ) { VinylDisc(coverUrl) }
         AsyncImage(
             model = coverUrl?.artworkAt(if (sharp) HEADER_ART_PX else CARD_ART_PX),
