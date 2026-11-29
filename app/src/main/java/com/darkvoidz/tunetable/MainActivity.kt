@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable
 
+import com.darkvoidz.tunetable.ui.screens.VinylSoundPage
 import com.darkvoidz.tunetable.ui.screens.RecordShelfPage
 import com.darkvoidz.tunetable.ui.screens.CrateDiggingPage
 import com.darkvoidz.tunetable.ui.screens.RecordRoomCards
@@ -3230,6 +3231,8 @@ private fun TuneTableApp(
                                     contentPadding = listPadding,
                                 )
                             }
+                        } else if (pageRoute == AppRoute.VinylSound) {
+                            VinylSoundPage(contentPadding = listPadding)
                         } else if (pageRoute == AppRoute.Crate) {
                             CrateDiggingPage(
                                 items = crateItems,
@@ -3433,6 +3436,7 @@ private fun TuneTableApp(
                                 onSignOut = { viewModel.signOut() },
                                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                                 onEqualizer = { navigator.push(AppRoute.Equalizer) },
+                                onVinylSound = { navigator.push(AppRoute.VinylSound) },
                                 onOpenReplay = {
                                     replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
@@ -4170,6 +4174,7 @@ private fun TuneTableApp(
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
                         AppRoute.Crate -> stringResource(R.string.crate_digging)
+                        AppRoute.VinylSound -> stringResource(R.string.vinyl_sound)
                         AppRoute.Shelf -> stringResource(R.string.record_shelf)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title

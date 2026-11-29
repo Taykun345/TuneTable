@@ -156,6 +156,7 @@ class TuneTableApplication : Application(), SingletonImageLoader.Factory, Config
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        com.darkvoidz.tunetable.data.settings.VinylSettings.init(this)
         // After AppSettings: fetches Automix's models as soon as Automix is on,
         // rather than waiting for the first song it would mix.
         com.darkvoidz.tunetable.playback.smart.AutomixModels.install(this)

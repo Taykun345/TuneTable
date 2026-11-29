@@ -41,6 +41,12 @@ interface PlayerHost {
     /** Visual-only seek intent, before the scrubber dispatches its transport command. */
     fun onAutoMixScrubIntent() = Unit
 
+    /** Whether Vinyl sound's Lo-fi preset is on — the player's ☕ button. */
+    val lofiOn: StateFlow<Boolean>? get() = null
+
+    /** Lo-fi on, or back to whatever Vinyl sound was set to before. */
+    fun toggleLofi() = Unit
+
     /** Incoming layer only. [blur] is off for thumbnails, independently of the reveal. */
     @Composable
     fun autoMixIncomingReveal(

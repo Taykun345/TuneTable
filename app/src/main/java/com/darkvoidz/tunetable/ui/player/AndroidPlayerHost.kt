@@ -65,6 +65,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
 
+    override val lofiOn: StateFlow<Boolean> = com.darkvoidz.tunetable.data.settings.VinylSettings.preset
+        .map { it == com.darkvoidz.tunetable.data.settings.VinylPreset.LOFI }
+        .stateIn(scope, SharingStarted.Eagerly, com.darkvoidz.tunetable.data.settings.VinylSettings.lofiOn)
+
+    override fun toggleLofi() = com.darkvoidz.tunetable.data.settings.VinylSettings.toggleLofi()
+
     @Composable
     override fun autoMixIncomingReveal(
         eased: () -> Float,

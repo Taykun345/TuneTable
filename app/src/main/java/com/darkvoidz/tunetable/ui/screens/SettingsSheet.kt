@@ -204,6 +204,7 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     onAccountScrobbling: () -> Unit,
     onEqualizer: () -> Unit,
+    onVinylSound: () -> Unit = {},
     onOpenReplay: () -> Unit,
     /** Opens [DriveBackupScreen], under Backup and Restore. */
     onDriveBackup: () -> Unit,
@@ -1024,6 +1025,15 @@ fun SettingsScreen(
                         onClick = onEqualizer,
                     )
                 }
+            }
+            val vinylTitle = stringResource(R.string.vinyl_sound)
+            row(vinylTitle, "lofi", "lo-fi", "record", "crackle", "slowed") {
+                SettingsRow(
+                    icon = SfIcons.Tune,
+                    title = vinylTitle,
+                    subtitle = stringResource(R.string.vinyl_sound_subtitle),
+                    onClick = onVinylSound,
+                )
             }
         }
 

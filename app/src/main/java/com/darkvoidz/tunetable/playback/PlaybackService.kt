@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.playback
 
+import com.darkvoidz.tunetable.data.settings.VinylSettings
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -2546,7 +2547,8 @@ class PlaybackService : MediaLibraryService() {
             // The listener's speed, not the active player's: straight after an
             // Advanced Automix blend the active player is still easing off its
             // beatmatch stretch, and copying that would keep it for good.
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setPlaybackSpeed(VinylSettings.effectiveSpeed())
+            standbyPlayer.playbackParameters = standbyPlayer.playbackParameters.withPitch(VinylSettings.pitch)
             standbyPlayer.volume = 0f
             standbyPlayer.setMediaItems(newItems, currentIndex, alignedStartPos)
             spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
@@ -7663,7 +7665,8 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applySettings(player: ExoPlayer) {
         player.skipSilenceEnabled = AppSettings.skipSilence.value
-        player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        player.setPlaybackSpeed(VinylSettings.effectiveSpeed())
+        player.playbackParameters = player.playbackParameters.withPitch(VinylSettings.pitch)
         // Restore persisted shuffle and repeat states on startup. Assign both
         // values: Android can destroy and recreate the service while retaining
         // this process, so QueueShuffle's process-wide object may still hold
@@ -8086,10 +8089,14 @@ class PlaybackService : MediaLibraryService() {
             // raw value over it would drop the incoming track back to its own
             // tempo halfway through a blend. The controller re-reads the setting
             // when it restores the rate, so the change still lands.
-            AppSettings.playbackSpeed.collect { speed ->
-                if (crossfade?.isTransitioning() == true) return@collect
-                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
-            }
+            // Lo-fi's slowing multiplies the listener's own speed, and drops
+            // the pitch with it — see [VinylSettings].
+            kotlinx.coroutines.flow.combine(AppSettings.playbackSpeed, VinylSettings.speed) { user, lofi -> user * lofi }
+                .collect { speed ->
+                    eachPlayer { it.playbackParameters = it.playbackParameters.withPitch(VinylSettings.pitch) }
+                    if (crossfade?.isTransitioning() == true) return@collect
+                    crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
+                }
         }
         scope.launch {
             lyricsSettingChanges(

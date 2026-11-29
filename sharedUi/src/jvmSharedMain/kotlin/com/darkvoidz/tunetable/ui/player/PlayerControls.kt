@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.player
 
+import androidx.compose.material.icons.rounded.LocalCafe
 import com.darkvoidz.tunetable.ui.theme.PlayerAccent
 import com.darkvoidz.tunetable.ui.theme.withLightness
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1016,6 +1017,19 @@ internal fun PlayerActionRow(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Vinyl sound's Lo-fi, on or off for whatever is playing.
+            PlayerPlatform.host.lofiOn?.let { lofiFlow ->
+                val lofi by lofiFlow.collectAsStateWithLifecycle()
+                BottomGlyph(
+                    icon = androidx.compose.material.icons.Icons.Rounded.LocalCafe,
+                    contentDescription = "Lo-fi",
+                    onClick = { PlayerPlatform.host.toggleLofi() },
+                    highlighted = lofi,
+                    haptic = if (lofi) Haptic.ToggleOff else Haptic.ToggleOn,
+                    vibrant = true,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             BottomGlyph(
                 icon = TuneTableIcons.LyricsQuote,
                 contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),

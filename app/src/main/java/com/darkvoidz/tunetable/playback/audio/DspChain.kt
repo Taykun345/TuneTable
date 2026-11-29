@@ -36,6 +36,8 @@ class DspChain(
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
+    /** Vinyl sound and Lo-fi — after the listener's EQ, before the handoff filter. */
+    val vinyl: com.darkvoidz.tunetable.playback.VinylProcessor = com.darkvoidz.tunetable.playback.VinylProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -47,6 +49,7 @@ class DspChain(
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
+        vinyl.configure(sampleRate, channelCount)
     }
 
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
@@ -79,10 +82,11 @@ class DspChain(
 
         spatial.process(block)
         equalizer.process(block)
+        vinyl.process(block)
         transition.process(block)
         // The equaliser and spatial widener leave their overs in place for the stages
         // after them to see; the loudness stage's limiter is what catches whatever survives.
-        loudness.holdLimiter = equalizer.isShaping || spatial.enabled
+        loudness.holdLimiter = equalizer.isShaping || spatial.enabled || com.darkvoidz.tunetable.playback.VinylSound.enabled
         loudness.process(block)
     }
 
@@ -92,6 +96,7 @@ class DspChain(
         equalizer.flush()
         transition.flush()
         loudness.flush()
+        vinyl.flush()
     }
 
     override fun reset() {
@@ -100,6 +105,7 @@ class DspChain(
         equalizer.reset()
         transition.reset()
         loudness.reset()
+        vinyl.reset()
     }
 
     companion object {

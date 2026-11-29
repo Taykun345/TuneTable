@@ -1394,6 +1394,33 @@
     <string name="drive_over_cellular_subtitle">끄면 자동 동기화가 Wi-Fi를 기다립니다</string>
 
     <!-- Not yet translated: shown in English until a translation is added. -->
+    <string name="vinyl_sound">Vinyl sound</string>
+    <string name="vinyl_sound_subtitle">Record crackle and warmth, or Lo-fi: any song slowed, muffled and softly echoing</string>
+    <string name="vinyl_sound_switch">Make it sound like a record</string>
+    <string name="vinyl_sound_switch_subtitle">Crackle, a warmer tone and a touch of wobble, on any song</string>
+    <string name="vinyl_preset">Preset</string>
+    <string name="vinyl_off">Off</string>
+    <string name="vinyl_light">Light</string>
+    <string name="vinyl_classic">Classic</string>
+    <string name="vinyl_worn">Worn</string>
+    <string name="vinyl_lofi">Lo-fi</string>
+    <string name="vinyl_custom">Custom</string>
+    <string name="vinyl_lofi_group">Lo-fi</string>
+    <string name="vinyl_record_group">Record</string>
+    <string name="vinyl_speed">Speed</string>
+    <string name="vinyl_speed_hint">Slower and lower: the slowed sound</string>
+    <string name="vinyl_muffle">Muffle</string>
+    <string name="vinyl_muffle_hint">Rolls off the highs, like an old tape</string>
+    <string name="vinyl_echo">Echo</string>
+    <string name="vinyl_echo_hint">A soft room around the song</string>
+    <string name="vinyl_grit">Grit</string>
+    <string name="vinyl_grit_hint">A touch of old-sampler crunch</string>
+    <string name="vinyl_crackle">Crackle</string>
+    <string name="vinyl_crackle_hint">Dust and pops in the quiet parts</string>
+    <string name="vinyl_warmth">Warmth</string>
+    <string name="vinyl_warmth_hint">Rounds off the highs and warms the tone, as a record does</string>
+    <string name="vinyl_wobble">Wobble</string>
+    <string name="vinyl_wobble_hint">The faint drift of a turntable or tape</string>
     <string name="crate_digging">Crate digging</string>
     <string name="crate_digging_card">Dig through records picked for you</string>
     <string name="crate_empty">Nothing to dig through yet — pull Home down to refresh it.</string>

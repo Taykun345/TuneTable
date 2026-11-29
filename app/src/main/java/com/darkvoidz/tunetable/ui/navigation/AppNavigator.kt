@@ -25,6 +25,9 @@ sealed interface AppRoute {
     data object Replay : AppRoute
     data object History : AppRoute
 
+    /** Settings → Vinyl sound, and its Lo-fi preset. */
+    data object VinylSound : AppRoute
+
     /** Crate digging: recommendations one sleeve at a time. */
     data object Crate : AppRoute
 

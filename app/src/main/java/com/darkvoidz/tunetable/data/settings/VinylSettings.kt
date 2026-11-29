@@ -1,0 +1,127 @@
+package com.darkvoidz.tunetable.data.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.darkvoidz.tunetable.playback.VinylSound
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** The ready-made sounds on the Vinyl sound page. */
+enum class VinylPreset { OFF, LIGHT, CLASSIC, WORN, LOFI, CUSTOM }
+
+/** Every amount the vinyl effect has, 0 to 1, and Lo-fi's speed (0.7 to 1). */
+data class VinylAmounts(
+    val crackle: Float = 0f,
+    val warmth: Float = 0f,
+    val wobble: Float = 0f,
+    val muffle: Float = 0f,
+    val echo: Float = 0f,
+    val grit: Float = 0f,
+    val speed: Float = 1f,
+)
+
+/**
+ * Vinyl sound's settings: which preset, and the amounts it is set to. Kept in
+ * its own preferences file and pushed straight to [VinylSound], which the
+ * audio thread reads.
+ */
+object VinylSettings {
+    val preset = MutableStateFlow(VinylPreset.OFF)
+    val amounts = MutableStateFlow(VinylAmounts())
+
+    /** The preset to go back to when Lo-fi is switched off from the player. */
+    private var beforeLofi = VinylPreset.OFF
+    private lateinit var prefs: SharedPreferences
+
+    val lofiOn: Boolean get() = preset.value == VinylPreset.LOFI
+
+    fun presetAmounts(p: VinylPreset): VinylAmounts = when (p) {
+        VinylPreset.OFF -> VinylAmounts()
+        VinylPreset.LIGHT -> VinylAmounts(crackle = 0.15f, warmth = 0.3f, wobble = 0.05f)
+        VinylPreset.CLASSIC -> VinylAmounts(crackle = 0.35f, warmth = 0.55f, wobble = 0.15f)
+        VinylPreset.WORN -> VinylAmounts(crackle = 0.7f, warmth = 0.75f, wobble = 0.35f, muffle = 0.25f, grit = 0.1f)
+        VinylPreset.LOFI -> VinylAmounts(crackle = 0.45f, warmth = 0.5f, wobble = 0.3f, muffle = 0.6f, echo = 0.4f, grit = 0.2f, speed = 0.9f)
+        VinylPreset.CUSTOM -> amounts.value
+    }
+
+    fun init(context: Context) {
+        prefs = context.getSharedPreferences("tunetable_vinyl", Context.MODE_PRIVATE)
+        preset.value = runCatching { VinylPreset.valueOf(prefs.getString("preset", null).orEmpty()) }
+            .getOrDefault(VinylPreset.OFF)
+        beforeLofi = runCatching { VinylPreset.valueOf(prefs.getString("before_lofi", null).orEmpty()) }
+            .getOrDefault(VinylPreset.OFF)
+        amounts.value = VinylAmounts(
+            crackle = prefs.getFloat("crackle", 0f),
+            warmth = prefs.getFloat("warmth", 0f),
+            wobble = prefs.getFloat("wobble", 0f),
+            muffle = prefs.getFloat("muffle", 0f),
+            echo = prefs.getFloat("echo", 0f),
+            grit = prefs.getFloat("grit", 0f),
+            speed = prefs.getFloat("speed", 1f),
+        )
+        push()
+    }
+
+    fun choose(p: VinylPreset) {
+        if (p != VinylPreset.LOFI) beforeLofi = p
+        preset.value = p
+        if (p != VinylPreset.CUSTOM) amounts.value = presetAmounts(p)
+        save()
+    }
+
+    /** A slider moved: the sound is the listener's own from here. Lo-fi keeps its name. */
+    fun adjust(change: (VinylAmounts) -> VinylAmounts) {
+        amounts.value = change(amounts.value)
+        if (preset.value != VinylPreset.LOFI) preset.value = VinylPreset.CUSTOM
+        if (preset.value == VinylPreset.OFF) preset.value = VinylPreset.CUSTOM
+        save()
+    }
+
+    /** The player's ☕: Lo-fi on, or back to whatever was set before it. */
+    fun toggleLofi() {
+        if (lofiOn) choose(beforeLofi) else {
+            beforeLofi = preset.value
+            choose(VinylPreset.LOFI)
+        }
+    }
+
+    private fun save() {
+        if (::prefs.isInitialized) {
+            val a = amounts.value
+            prefs.edit()
+                .putString("preset", preset.value.name)
+                .putString("before_lofi", beforeLofi.name)
+                .putFloat("crackle", a.crackle).putFloat("warmth", a.warmth).putFloat("wobble", a.wobble)
+                .putFloat("muffle", a.muffle).putFloat("echo", a.echo).putFloat("grit", a.grit)
+                .putFloat("speed", a.speed)
+                .apply()
+        }
+        push()
+    }
+
+    private fun push() {
+        val a = amounts.value
+        val on = preset.value != VinylPreset.OFF
+        VinylSound.crackle = a.crackle
+        VinylSound.warmth = a.warmth
+        VinylSound.wobble = a.wobble
+        VinylSound.muffle = a.muffle
+        VinylSound.echo = a.echo
+        VinylSound.grit = a.grit
+        VinylSound.enabled = on && (a.crackle + a.warmth + a.wobble + a.muffle + a.echo + a.grit) > 0f
+        refreshSpeed()
+    }
+
+    /** The playback speed Lo-fi asks for; 1 whenever it is off. */
+    val speed: StateFlow<Float> get() = speedFlow
+    private val speedFlow = MutableStateFlow(1f)
+    internal fun refreshSpeed() {
+        speedFlow.value = if (preset.value != VinylPreset.OFF) amounts.value.speed.coerceIn(0.7f, 1f) else 1f
+    }
+
+    /** The speed the players should run at: the listener's own, slowed further by Lo-fi. */
+    fun effectiveSpeed(): Float = AppSettings.playbackSpeed.value * speedFlow.value
+
+    /** The pitch Lo-fi asks for: as low as it is slow, the "slowed" sound. */
+    val pitch: Float get() = speedFlow.value
+}
