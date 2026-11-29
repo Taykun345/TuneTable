@@ -54,6 +54,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.darkvoidz.tunetable.R
+import com.darkvoidz.tunetable.auth.clearDiscordWebSession
 import com.darkvoidz.tunetable.data.NerdStats
 import com.darkvoidz.tunetable.data.discord.DiscordRPC
 import com.darkvoidz.tunetable.data.discord.SuperProperties
@@ -388,7 +389,10 @@ fun DiscordScreen(
             SettingsGroup {
                 DestructiveRow(
                     label = stringResource(R.string.disconnect),
-                    onClick = { AppSettings.clearDiscordAccount() },
+                    onClick = {
+                        AppSettings.clearDiscordAccount()
+                        clearDiscordWebSession()
+                    },
                 )
             }
         }

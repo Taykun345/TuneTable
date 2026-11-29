@@ -84,9 +84,18 @@ class DspChain(
         equalizer.process(block)
         vinyl.process(block)
         transition.process(block)
-        // The equaliser and spatial widener leave their overs in place for the stages
-        // after them to see; the loudness stage's limiter is what catches whatever survives.
-        loudness.holdLimiter = equalizer.isShaping || spatial.enabled || com.darkvoidz.tunetable.playback.VinylSound.enabled
+        // The equaliser leaves its overs in place for the stages after it to
+        // see; the loudness stage's limiter is what catches whatever survives.
+        // Spatial width, transition filtering, echo and Vinyl sound (its warmth
+        // and reverb) can all push the mix past full scale; keep the
+        // end-of-chain limiter engaged for them too.
+        loudness.holdLimiter = dspNeedsLimiter(
+            equalizerShaping = equalizer.isShaping,
+            spatialEnabled = spatial.enabled,
+            transitionFiltering = transition.isFiltering,
+            echoEngaged = transition.isEchoing,
+        ) || com.darkvoidz.tunetable.playback.VinylSound.enabled
+
         loudness.process(block)
     }
 
@@ -112,3 +121,11 @@ class DspChain(
         private const val TAG = "DspChain"
     }
 }
+
+/** Whether any stage can lift the mix past full scale and needs the limiter. */
+internal fun dspNeedsLimiter(
+    equalizerShaping: Boolean,
+    spatialEnabled: Boolean,
+    transitionFiltering: Boolean,
+    echoEngaged: Boolean,
+): Boolean = equalizerShaping || spatialEnabled || transitionFiltering || echoEngaged

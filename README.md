@@ -16,17 +16,17 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <br/>
 
-[**Features**](#features) · [**What's new**](#whats-new) · [**Download**](#download) · [**Credits**](#credits) · [**Disclaimer**](#disclaimer)
+[**Features**](#features) · [**What's new**](#whats-new) · [**Download**](#download) · [**Build from source**](#build) · [**Credits**](#credits) · [**Disclaimer**](#disclaimer)
 
 <br/>
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme/style-subtle.png" alt="TuneTable Home in the Subtle style" width="160" /><br/><b>Subtle</b></td>
-    <td align="center"><img src="docs/readme/style-deep.png" alt="TuneTable Home in the Deep style" width="160" /><br/><b>Deep</b></td>
-    <td align="center"><img src="docs/readme/style-glow.png" alt="TuneTable Home in the Glow style" width="160" /><br/><b>Glow</b></td>
-    <td align="center"><img src="docs/readme/style-duotone.png" alt="TuneTable Home in the Duotone style" width="160" /><br/><b>Duotone</b></td>
-    <td align="center"><img src="docs/readme/style-neon.png" alt="TuneTable Home in the Neon style" width="160" /><br/><b>Neon</b></td>
+    <td align="center"><img src="docs/readme/style-subtle.jpg" alt="TuneTable Home in the Subtle style" width="160" /><br/><b>Subtle</b></td>
+    <td align="center"><img src="docs/readme/style-deep.jpg" alt="TuneTable Home in the Deep style" width="160" /><br/><b>Deep</b></td>
+    <td align="center"><img src="docs/readme/style-glow.jpg" alt="TuneTable Home in the Glow style" width="160" /><br/><b>Glow</b></td>
+    <td align="center"><img src="docs/readme/style-duotone.jpg" alt="TuneTable Home in the Duotone style" width="160" /><br/><b>Duotone</b></td>
+    <td align="center"><img src="docs/readme/style-neon.jpg" alt="TuneTable Home in the Neon style" width="160" /><br/><b>Neon</b></td>
   </tr>
 </table>
 
@@ -36,16 +36,16 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme/player-subtle.png" alt="TuneTable player in the Subtle style" width="130" /><br/><b>Subtle</b></td>
-    <td align="center"><img src="docs/readme/player-deep.png" alt="TuneTable player in the Deep style" width="130" /><br/><b>Deep</b></td>
-    <td align="center"><img src="docs/readme/player-glow.png" alt="TuneTable player in the Glow style" width="130" /><br/><b>Glow</b></td>
-    <td align="center"><img src="docs/readme/player-duotone.png" alt="TuneTable player in the Duotone style" width="130" /><br/><b>Duotone</b></td>
-    <td align="center"><img src="docs/readme/player-neon.png" alt="TuneTable player in the Neon style" width="130" /><br/><b>Neon</b></td>
-    <td align="center"><img src="docs/readme/player-simple.png" alt="TuneTable player in the Simple style" width="130" /><br/><b>Simple</b></td>
+    <td align="center"><img src="docs/readme/player-subtle.jpg" alt="TuneTable player in the Subtle style" width="130" /><br/><b>Subtle</b></td>
+    <td align="center"><img src="docs/readme/player-deep.jpg" alt="TuneTable player in the Deep style" width="130" /><br/><b>Deep</b></td>
+    <td align="center"><img src="docs/readme/player-glow.jpg" alt="TuneTable player in the Glow style" width="130" /><br/><b>Glow</b></td>
+    <td align="center"><img src="docs/readme/player-duotone.jpg" alt="TuneTable player in the Duotone style" width="130" /><br/><b>Duotone</b></td>
+    <td align="center"><img src="docs/readme/player-neon.jpg" alt="TuneTable player in the Neon style" width="130" /><br/><b>Neon</b></td>
+    <td align="center"><img src="docs/readme/player-simple.jpg" alt="TuneTable player in the Simple style" width="130" /><br/><b>Simple</b></td>
   </tr>
 </table>
 
-<sub>The now playing screen in each player style. Preview renders with the default accent and sample cover art.</sub>
+<sub>The now playing screen in each player style.</sub>
 
 </div>
 
@@ -85,6 +85,8 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 - **Folding bars** — scroll down and the tab bar folds into a single button at the bottom-left while the mini player slides in beside it; scroll up and both unfold.
 - **Album, playlist and artist pages that follow your style** — the page, Play button and the buttons beside it take the style's colours instead of the cover's.
 - **Spotify playlists in your Playlists** — signed in to Spotify, its playlists sit alongside your YouTube Music ones.
+
+<p align="center"><img src="docs/readme/folding-bars.gif" alt="Scrolling Home: the tab bar folds into one button and the mini player slides in beside it, then both unfold" width="260" /><br/><sub>Folding bars, in the Neon style.</sub></p>
 
 #### And more
 - **Redesigned Settings** — cards washed in your accent, round gradient icons and clearer section headings.
@@ -146,7 +148,7 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 #### Experience
 - **Animated album canvas** — motion artwork on the now-playing screen.
 - **Word-synced lyrics** — word/syllable-level highlighting from multiple sources.
-- **Lyrics providers** — credit to [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [PaxSenix](https://lyrics.paxsenix.org), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net), [Musixmatch](https://www.musixmatch.com) and [Genius](https://genius.com).
+- **Lyrics providers** — credit to [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net) and [Genius](https://genius.com).
 - **Accent colours and styles** — choose the colour the whole app is tinted with, one of five styles for how it is used, and a style for the player.
 
 #### Controls & Tweaks
@@ -169,11 +171,32 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <h1><a id="download"></a>Download</h1>
 
-Get the latest APK from this repository's [**Releases**](https://github.com/darkvoidz/TuneTable/releases/latest) page. `TuneTable-v1.0.apk` installs on any phone; the `_arm64-v8a` file is a smaller download for most modern phones.
+Get the latest APK from this repository's [**Releases**](https://github.com/darkvoidz/TuneTable/releases/latest) page. Each release has two: `TuneTable-vX.Y.Z.apk` installs on any phone running Android 8.0 or later, and `TuneTable-vX.Y.Z_arm64-v8a.apk` is a smaller download for most modern phones. Once installed, TuneTable offers new versions itself.
 
 Sideloading requires enabling "Install unknown apps" for whichever app you download it with. TuneTable installs as its own app, alongside BitChord if you have it.
 
+The **Wear OS** watch app comes inside the phone app: install it on a paired watch from Settings → TuneTable for Wear OS. An **Android TV** app is in the source (`tv/`) but isn't released yet.
+
 </div>
+
+---
+
+<div align="center">
+
+<h1><a id="build"></a>Build from source</h1>
+
+</div>
+
+TuneTable is licensed under GPLv3, and every release's source is this repository at that release's tag. To build it yourself:
+
+1. Install **JDK 17** and the **Android SDK** (Android Studio brings both). The build fetches the NDK, CMake and its dependencies on the first run, so it needs an internet connection.
+2. Clone the repository and open a terminal in it.
+3. For a build you can install straight away, signed with the debug key:
+   ```
+   ./gradlew :app:assembleDevDebug
+   ```
+   The APKs land in `app/build/outputs/apk/dev/debug/`. The dev build installs as **TuneTable Dev**, separately from the released app.
+4. For a release build, run `./gradlew :app:assembleProdRelease`. Without a signing key it still builds but comes out unsigned. To sign it, copy `keystore.properties.example` to `keystore.properties` and fill in your own keystore; the file explains how to make one. A build signed with a different key than the official releases can't update an installed official TuneTable.
 
 ---
 
