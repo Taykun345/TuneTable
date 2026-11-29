@@ -36,16 +36,16 @@ All the credit for the app itself goes to BitChord's author and contributors. [S
 
 <table>
   <tr>
-    <td align="center"><img src="docs/readme/player-subtle.png" alt="TuneTable player in the Subtle style" width="130" /><br/><b>Subtle</b></td>
-    <td align="center"><img src="docs/readme/player-deep.png" alt="TuneTable player in the Deep style" width="130" /><br/><b>Deep</b></td>
-    <td align="center"><img src="docs/readme/player-glow.png" alt="TuneTable player in the Glow style" width="130" /><br/><b>Glow</b></td>
-    <td align="center"><img src="docs/readme/player-duotone.png" alt="TuneTable player in the Duotone style" width="130" /><br/><b>Duotone</b></td>
-    <td align="center"><img src="docs/readme/player-neon.png" alt="TuneTable player in the Neon style" width="130" /><br/><b>Neon</b></td>
-    <td align="center"><img src="docs/readme/player-simple.png" alt="TuneTable player in the Simple style" width="130" /><br/><b>Simple</b></td>
+    <td align="center"><img src="docs/readme/player-subtle.jpg" alt="TuneTable player in the Subtle style" width="130" /><br/><b>Subtle</b></td>
+    <td align="center"><img src="docs/readme/player-deep.jpg" alt="TuneTable player in the Deep style" width="130" /><br/><b>Deep</b></td>
+    <td align="center"><img src="docs/readme/player-glow.jpg" alt="TuneTable player in the Glow style" width="130" /><br/><b>Glow</b></td>
+    <td align="center"><img src="docs/readme/player-duotone.jpg" alt="TuneTable player in the Duotone style" width="130" /><br/><b>Duotone</b></td>
+    <td align="center"><img src="docs/readme/player-neon.jpg" alt="TuneTable player in the Neon style" width="130" /><br/><b>Neon</b></td>
+    <td align="center"><img src="docs/readme/player-simple.jpg" alt="TuneTable player in the Simple style" width="130" /><br/><b>Simple</b></td>
   </tr>
 </table>
 
-<sub>The now playing screen in each player style. Preview renders with the default accent and sample cover art.</sub>
+<sub>The now playing screen in each player style.</sub>
 
 </div>
 
