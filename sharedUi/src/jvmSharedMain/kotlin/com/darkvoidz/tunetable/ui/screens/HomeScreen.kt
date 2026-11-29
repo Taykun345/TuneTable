@@ -162,6 +162,8 @@ fun HomeScreen(
     /** The album or playlist for the Jump back in card, or null for no card. */
     jumpBackIn: JumpBackIn? = null,
     onJumpBackIn: () -> Unit = {},
+    /** Cards drawn under the greeting's buttons — the app's record room. */
+    recordRoom: (@Composable () -> Unit)? = null,
 ) {
     // Which of the chips is on. Kept across leaving the tab and coming back.
     var filter by rememberSaveable { mutableStateOf(HomeFilter.ALL) }
@@ -199,6 +201,7 @@ fun HomeScreen(
                 item(key = "greeting") { HomeGreeting(replayYear) }
                 item(key = "filters") { HomeFilterChips(filter) { filter = it } }
                 item(key = "playlists") { HomePlaylistsButton(onOpenPlaylists) }
+                recordRoom?.let { cards -> item(key = "record-room") { cards() } }
                 if (jumpBackIn != null) {
                     item(key = "jump-back-in") { JumpBackInCard(jumpBackIn, onJumpBackIn) }
                 }

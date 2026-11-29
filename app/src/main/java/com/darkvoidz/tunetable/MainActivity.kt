@@ -1,5 +1,8 @@
 package com.darkvoidz.tunetable
 
+import com.darkvoidz.tunetable.ui.screens.RecordShelfPage
+import com.darkvoidz.tunetable.ui.screens.CrateDiggingPage
+import com.darkvoidz.tunetable.ui.screens.RecordRoomCards
 import com.darkvoidz.tunetable.data.listentogether.listenTogetherAvailable
 import com.darkvoidz.tunetable.data.settings.PlayerTheme
 import com.darkvoidz.tunetable.widget.MediaWidget
@@ -949,6 +952,15 @@ private fun TuneTableApp(
         } else {
             homeState
         }
+    }
+    // Crate digging's records: the albums and playlists Home is recommending,
+    // each once, in the order Home has them.
+    val crateItems = remember(visibleHomeState) {
+        (visibleHomeState as? UiState.Success)?.data.orEmpty()
+            .flatMap { it.items }
+            .filter { it.browseId != null && it.videoId == null && !it.isVideo }
+            .distinctBy { it.browseId }
+            .take(40)
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
@@ -3218,6 +3230,51 @@ private fun TuneTableApp(
                                     contentPadding = listPadding,
                                 )
                             }
+                        } else if (pageRoute == AppRoute.Crate) {
+                            CrateDiggingPage(
+                                items = crateItems,
+                                onOpen = { item ->
+                                    item.browseId?.let { id ->
+                                        viewModel.openDetail(id, item.title, item.subtitle, item.thumbnailUrl)
+                                    }
+                                },
+                                onPlay = { item ->
+                                    item.browseId?.let { id ->
+                                        withBrowseSongs(
+                                            BrowseTarget(
+                                                browseId = id,
+                                                title = item.title,
+                                                subtitle = item.subtitle,
+                                                thumbnailUrl = item.thumbnailUrl,
+                                                type = MainViewModel.browseTypeOf(id),
+                                            ),
+                                        ) { songs -> if (songs.isNotEmpty()) play(songs, 0) }
+                                    }
+                                },
+                                contentPadding = listPadding,
+                            )
+                        } else if (pageRoute == AppRoute.Shelf) {
+                            RecordShelfPage(
+                                onOpen = { entry ->
+                                    entry.browseId?.let { id ->
+                                        viewModel.openDetail(id, entry.title, entry.subtitle.orEmpty(), entry.artworkUrl, BrowseType.ALBUM)
+                                    }
+                                },
+                                onPlay = { entry ->
+                                    entry.browseId?.let { id ->
+                                        withBrowseSongs(
+                                            BrowseTarget(
+                                                browseId = id,
+                                                title = entry.title,
+                                                subtitle = entry.subtitle.orEmpty(),
+                                                thumbnailUrl = entry.artworkUrl,
+                                                type = BrowseType.ALBUM,
+                                            ),
+                                        ) { songs -> if (songs.isNotEmpty()) play(songs, 0) }
+                                    }
+                                },
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute == AppRoute.Moods) {
                             MoodGridPage(
                                 gridState = moodsGridState,
@@ -3703,6 +3760,13 @@ private fun TuneTableApp(
                                 jumpBackIn = player.song
                                     ?.takeIf { it.playbackSourceType == PlaybackSourceType.BROWSE && it.playbackSourceId != null }
                                     ?.let { JumpBackIn(it.playbackSource ?: it.albumName ?: it.title, it.thumbnailUrl) },
+                                recordRoom = {
+                                    RecordRoomCards(
+                                        onOpenCrate = { navigator.push(AppRoute.Crate) },
+                                        onOpenShelf = { navigator.push(AppRoute.Shelf) },
+                                        crateArt = crateItems.map { it.thumbnailUrl },
+                                    )
+                                },
                                 onJumpBackIn = {
                                     player.song?.playbackSourceId?.let { id ->
                                         viewModel.closeMoodGenre()
@@ -4105,6 +4169,8 @@ private fun TuneTableApp(
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
+                        AppRoute.Crate -> stringResource(R.string.crate_digging)
+                        AppRoute.Shelf -> stringResource(R.string.record_shelf)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
