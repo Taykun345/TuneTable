@@ -3289,9 +3289,14 @@ fun NowPlayingScreen(
                                     text = playbackOriginText(song, playedBy),
                                     onClick = openPlaybackOrigin,
                                     textAlign = TextAlign.Center,
-                                    contentPadding = PaddingValues(horizontal = PLAYER_GUTTER + 40.dp),
+                                    // Taller to hit, but no wider than the text: it is drawn
+                                    // over the close and ⋯ buttons, and a touch target
+                                    // stretched sideways took their taps — ⋯ opened the
+                                    // album instead of the song's menu.
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                     modifier = Modifier
                                         .align(Alignment.Center)
+                                        .padding(horizontal = PLAYER_GUTTER + 40.dp)
                                         .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
                                 )
                             }
