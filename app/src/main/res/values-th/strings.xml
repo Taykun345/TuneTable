@@ -1592,6 +1592,8 @@
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · อินเทอร์เน็ตมือถือ: %2$s · ดาวน์โหลด: %3$s</string>
+    <string name="audio_quality_note">การเปลี่ยนแปลงจะมีผลตั้งแต่เพลงถัดไป เพลงที่ดาวน์โหลดไว้จะคงคุณภาพตามที่บันทึกไว้</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

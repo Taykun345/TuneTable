@@ -1586,6 +1586,8 @@
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Data seluler: %2$s · Unduhan: %3$s</string>
+    <string name="audio_quality_note">Perubahan berlaku mulai lagu berikutnya. Lagu yang diunduh tetap dalam kualitas saat disimpan.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

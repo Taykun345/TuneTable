@@ -1526,6 +1526,8 @@
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Dữ liệu di động: %2$s · Tải xuống: %3$s</string>
+    <string name="audio_quality_note">Thay đổi áp dụng từ bài hát tiếp theo. Bài hát đã tải xuống giữ nguyên chất lượng khi được lưu.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

@@ -1586,6 +1586,8 @@
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
 
+    <string name="audio_quality_summary">Wi-Fi：%1$s · 流動數據：%2$s · 下載：%3$s</string>
+    <string name="audio_quality_note">變更會從下一首歌開始生效。已下載的歌曲會維持儲存時的音質。</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

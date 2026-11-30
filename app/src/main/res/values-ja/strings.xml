@@ -1587,6 +1587,8 @@
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
 
+    <string name="audio_quality_summary">Wi-Fi：%1$s · モバイルデータ：%2$s · ダウンロード：%3$s</string>
+    <string name="audio_quality_note">変更は次の曲から適用されます。ダウンロード済みの曲は保存時の音質のままです。</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

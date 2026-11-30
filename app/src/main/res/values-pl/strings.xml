@@ -1667,6 +1667,8 @@
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Dane komórkowe: %2$s · Pobrane: %3$s</string>
+    <string name="audio_quality_note">Zmiany obowiązują od następnego utworu. Pobrane utwory zachowują jakość, w jakiej zostały zapisane.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

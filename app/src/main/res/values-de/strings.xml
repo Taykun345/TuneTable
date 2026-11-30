@@ -1615,6 +1615,8 @@
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
 
+    <string name="audio_quality_summary">WLAN: %1$s · Mobile Daten: %2$s · Downloads: %3$s</string>
+    <string name="audio_quality_note">Änderungen gelten ab dem nächsten Song. Heruntergeladene Songs behalten die Qualität, in der sie gespeichert wurden.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

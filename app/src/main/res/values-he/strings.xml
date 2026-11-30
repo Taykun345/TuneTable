@@ -1625,6 +1625,8 @@
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · נתונים סלולריים: %2$s · הורדות: %3$s</string>
+    <string name="audio_quality_note">השינויים חלים מהשיר הבא. שירים שהורדו נשארים באיכות שבה נשמרו.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

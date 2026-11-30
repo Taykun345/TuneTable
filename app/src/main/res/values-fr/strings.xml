@@ -1621,6 +1621,8 @@
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
 
+    <string name="audio_quality_summary">Wi-Fi : %1$s · Données mobiles : %2$s · Téléchargements : %3$s</string>
+    <string name="audio_quality_note">Les changements s\'appliquent à partir du morceau suivant. Les morceaux téléchargés gardent la qualité dans laquelle ils ont été enregistrés.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

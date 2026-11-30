@@ -1559,6 +1559,8 @@
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Dati mobili: %2$s · Download: %3$s</string>
+    <string name="audio_quality_note">Le modifiche valgono dal brano successivo. I brani scaricati mantengono la qualità con cui sono stati salvati.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

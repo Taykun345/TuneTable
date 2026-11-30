@@ -1572,6 +1572,8 @@
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Mobil veri: %2$s · İndirilenler: %3$s</string>
+    <string name="audio_quality_note">Değişiklikler sonraki şarkıdan itibaren geçerli olur. İndirilen şarkılar kaydedildikleri kaliteyi korur.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
