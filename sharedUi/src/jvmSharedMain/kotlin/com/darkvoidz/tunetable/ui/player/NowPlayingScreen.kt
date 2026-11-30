@@ -4260,6 +4260,9 @@ fun NowPlayingScreen(
                                 .onGloballyPositioned { dismissBandBottom = it.boundsInRoot().bottom },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            // The artist line's height, for lifting the heart onto the
+                            // title's line — see [levelWithTitle] below.
+                            var artistLineHeightPx by remember { mutableIntStateOf(0) }
                             Column(
                                 Modifier
                                     .weight(1f)
@@ -4334,11 +4337,20 @@ fun NowPlayingScreen(
                                             // waits a beat before it joins in.
                                             startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                             onOpenArtist = onOpenArtist,
+                                            modifier = Modifier.onSizeChanged { artistLineHeightPx = it.height },
                                         )
                                     }
                                 }
                             }
                             Spacer(Modifier.width(10.dp))
+                            // Centred on the row, the glyphs sat between the title and
+                            // the artist, level with neither. Lifted by half the artist
+                            // line they sit level with the title. The credits shrink
+                            // about their middle as they collapse, so the lift shrinks
+                            // with them. Draw-only, like that scale.
+                            val levelWithTitle = Modifier.graphicsLayer {
+                                translationY = -artistLineHeightPx / 2f * (1f - 0.2f * p())
+                            }
                             // Beside the credits: liking is about *this song*. Guests
                             // get nothing to tap, since there's no account to record
                             // it against — except on a local file or a finished
@@ -4351,6 +4363,7 @@ fun NowPlayingScreen(
                                         if (liked) Res.string.remove_from_liked else Res.string.like,
                                     ),
                                     onClick = onToggleLike,
+                                    modifier = levelWithTitle,
                                 )
                             }
                             // While the lyrics are up, with the half player tucked
@@ -4363,6 +4376,7 @@ fun NowPlayingScreen(
                             if (lyricsShareGlyphVisible) {
                                 Spacer(Modifier.width(4.dp))
                                 PlayerHeaderGlyph(
+                                    modifier = levelWithTitle,
                                     icon = if (lyricPicker.picking) Icons.Rounded.Close else Icons.Rounded.IosShare,
                                     contentDescription = stringResource(
                                         if (lyricPicker.picking) Res.string.cancel else Res.string.share,
@@ -4766,6 +4780,7 @@ private fun PlayerHeartGlyph(
     liked: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
     val tint by animateColorAsState(
@@ -4775,7 +4790,7 @@ private fun PlayerHeartGlyph(
     val pop = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(44.dp)
             .clip(CircleShape)
             .clickable(
