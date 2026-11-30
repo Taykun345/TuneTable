@@ -1757,19 +1757,6 @@ private fun TuneTableApp(
         }
     }
 
-    /**
-     * [playRadio], deciding first how a music video is heard. Tapped where
-     * videos are the point — a videos shelf, Home's Videos chip, the Videos
-     * search filter, an artist's Videos shelf — it plays as the video even with
-     * Prefer music-only version on. Tapped anywhere else it plays as its audio
-     * version, even if it was kept as a video the last time it played.
-     */
-    val playRadioAs: (Song, QueueSource, Boolean) -> Unit = { song, source, asVideo ->
-        if (song.isVideo) {
-            if (asVideo) MusicOnlyPlayback.keep(song.videoId) else MusicOnlyPlayback.letGo(song.videoId)
-        }
-        playRadio(song, source)
-    }
 
     /**
      * Starts the explicit station offered by every song overflow menu.
@@ -3576,7 +3563,7 @@ private fun TuneTableApp(
                                     if (video != null) {
                                         // An artist's Videos shelf plays, from the page it is on,
                                         // as the video: that shelf is where videos are asked for.
-                                        playRadioAs(video, QueueSource(page.title, PlaybackSourceType.BROWSE, page.browseId), true)
+                                        playRadioAs(playRadio, video, QueueSource(page.title, PlaybackSourceType.BROWSE, page.browseId), true)
                                     } else {
                                         item.browseId?.let { id ->
                                             viewModel.openDetail(
@@ -3672,6 +3659,7 @@ private fun TuneTableApp(
                                     val browseId = item.browseId
                                     when {
                                         song != null -> playRadioAs(
+                                            playRadio,
                                             song,
                                             QueueSource(shelfTitle, PlaybackSourceType.HOME),
                                             asVideo,
@@ -3811,6 +3799,7 @@ private fun TuneTableApp(
                                         ))
                                         // Under the Videos filter a video was asked for as one.
                                         playRadioAs(
+                                            playRadio,
                                             song,
                                             QueueSource(searchLabel, PlaybackSourceType.SEARCH),
                                             filter == SearchFilter.VIDEOS,
@@ -3828,6 +3817,7 @@ private fun TuneTableApp(
                                         entityType = EntityType.TRACK,
                                     ))
                                     playRadioAs(
+                                            playRadio,
                                         song,
                                         QueueSource(searchLabel, PlaybackSourceType.SEARCH),
                                         filter == SearchFilter.VIDEOS,
@@ -6907,3 +6897,20 @@ private suspend fun LazyListState.scrollToTopEased() {
 
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
+
+/**
+ * [playRadio], deciding first how a music video is heard. Tapped where
+ * videos are the point — a videos shelf, Home's Videos chip, the Videos
+ * search filter, an artist's Videos shelf — it plays as the video even with
+ * Prefer music-only version on. Tapped anywhere else it plays as its audio
+ * version, even if it was kept as a video the last time it played.
+ *
+ * Out here rather than a val in [TuneTableApp], whose body is at the JVM's
+ * limit for one method.
+ */
+private fun playRadioAs(playRadio: (Song, QueueSource) -> Unit, song: Song, source: QueueSource, asVideo: Boolean) {
+    if (song.isVideo) {
+        if (asVideo) MusicOnlyPlayback.keep(song.videoId) else MusicOnlyPlayback.letGo(song.videoId)
+    }
+    playRadio(song, source)
+}
