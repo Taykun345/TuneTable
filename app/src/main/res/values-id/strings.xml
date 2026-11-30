@@ -1588,6 +1588,8 @@
 
     <string name="audio_quality_summary">Wi-Fi: %1$s · Data seluler: %2$s · Unduhan: %3$s</string>
     <string name="audio_quality_note">Perubahan berlaku mulai lagu berikutnya. Lagu yang diunduh tetap dalam kualitas saat disimpan.</string>
+    <string name="direct_source_stream_subtitle">Putar dari add-on sejak nada pertama</string>
+    <string name="direct_source_stream_footer">Mati: lagu mulai di YouTube lalu beralih ke salinan add-on yang lebih baik di tengah jalan. Nyala: add-on ditanya lebih dulu dan memutar lagu sampai habis; lagu berikutnya baru diambil sesaat sebelumnya. Lagu mungkin butuh sedikit lebih lama untuk mulai.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

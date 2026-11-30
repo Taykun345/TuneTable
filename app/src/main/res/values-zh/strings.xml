@@ -1588,6 +1588,8 @@
 
     <string name="audio_quality_summary">Wi-Fi：%1$s · 移动数据：%2$s · 下载：%3$s</string>
     <string name="audio_quality_note">更改将从下一首歌开始生效。已下载的歌曲保持保存时的音质。</string>
+    <string name="direct_source_stream_subtitle">从第一个音符起就用插件播放</string>
+    <string name="direct_source_stream_footer">关闭：歌曲先在 YouTube 上开始，中途换成插件的更好版本。开启：先向插件请求并全程由它播放，下一首只在快开始时才加载。歌曲开始播放可能会稍慢一点。</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

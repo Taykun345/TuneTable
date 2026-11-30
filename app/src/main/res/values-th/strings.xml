@@ -1594,6 +1594,8 @@
 
     <string name="audio_quality_summary">Wi-Fi: %1$s · อินเทอร์เน็ตมือถือ: %2$s · ดาวน์โหลด: %3$s</string>
     <string name="audio_quality_note">การเปลี่ยนแปลงจะมีผลตั้งแต่เพลงถัดไป เพลงที่ดาวน์โหลดไว้จะคงคุณภาพตามที่บันทึกไว้</string>
+    <string name="direct_source_stream_subtitle">เล่นจากส่วนเสริมตั้งแต่โน้ตแรก</string>
+    <string name="direct_source_stream_footer">ปิด: เพลงเริ่มบน YouTube แล้วเปลี่ยนไปใช้เวอร์ชันที่ดีกว่าจากส่วนเสริมระหว่างเพลง เปิด: ถามส่วนเสริมก่อนและเล่นจากส่วนเสริมจนจบ เพลงถัดไปจะโหลดก่อนถึงคิวไม่นาน เพลงอาจใช้เวลาเริ่มนานขึ้นเล็กน้อย</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

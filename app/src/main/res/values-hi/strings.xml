@@ -1617,6 +1617,8 @@
 
     <string name="audio_quality_summary">वाई-फ़ाई: %1$s · मोबाइल डेटा: %2$s · डाउनलोड: %3$s</string>
     <string name="audio_quality_note">बदलाव अगले गाने से लागू होते हैं। डाउनलोड किए गए गाने उसी क्वालिटी में रहते हैं जिसमें वे सेव हुए थे।</string>
+    <string name="direct_source_stream_subtitle">पहले सुर से ही अपने ऐड-ऑन से चलाएँ</string>
+    <string name="direct_source_stream_footer">बंद: गाना YouTube पर शुरू होता है और बीच में आपके ऐड-ऑन की बेहतर कॉपी पर बदल जाता है। चालू: पहले ऐड-ऑन से पूछा जाता है और पूरा गाना उसी से चलता है; अगला गाना बस शुरू होने से थोड़ा पहले लाया जाता है। गाना शुरू होने में थोड़ा ज़्यादा समय लग सकता है।</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

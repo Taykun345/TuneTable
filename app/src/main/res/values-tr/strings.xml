@@ -1574,6 +1574,8 @@
 
     <string name="audio_quality_summary">Wi-Fi: %1$s · Mobil veri: %2$s · İndirilenler: %3$s</string>
     <string name="audio_quality_note">Değişiklikler sonraki şarkıdan itibaren geçerli olur. İndirilen şarkılar kaydedildikleri kaliteyi korur.</string>
+    <string name="direct_source_stream_subtitle">Şarkıları ilk notadan itibaren eklentinden çal</string>
+    <string name="direct_source_stream_footer">Kapalı: şarkı YouTube\'da başlar ve ortasında eklentinin daha iyi kopyasına geçer. Açık: önce eklentiye sorulur ve şarkı baştan sona ondan çalar; sonraki şarkı yalnızca hemen öncesinde yüklenir. Başlaması biraz daha uzun sürebilir.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>

@@ -1588,6 +1588,8 @@
 
     <string name="audio_quality_summary">Wi-Fi：%1$s · 行動數據：%2$s · 下載：%3$s</string>
     <string name="audio_quality_note">變更會從下一首歌開始生效。已下載的歌曲會維持儲存時的音質。</string>
+    <string name="direct_source_stream_subtitle">從第一個音符起就用外掛播放</string>
+    <string name="direct_source_stream_footer">關閉：歌曲先在 YouTube 上開始，中途換成外掛的更好版本。開啟：先向外掛請求並全程由它播放，下一首只在快開始時才載入。歌曲開始播放可能會稍慢一點。</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
