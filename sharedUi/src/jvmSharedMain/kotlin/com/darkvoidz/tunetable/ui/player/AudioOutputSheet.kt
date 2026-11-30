@@ -134,12 +134,14 @@ internal fun AudioOutputSheet(
             if (cast.supported) CastRow(cast = cast, onClick = onOpenCast)
             // WiiM and other LinkPlay devices, over their own protocol: a popup of
             // their own, like Cast's. One that is also a Cast receiver is in both.
-            CastRow(
+            if (speakers.supported) CastRow(
                 cast = speakers,
                 onClick = onOpenSpeakers,
                 title = stringResource(Res.string.wiim_output_subtitle),
                 subtitle = stringResource(Res.string.wiim_row_subtitle),
                 icon = vectorResource(Res.drawable.ic_output_speaker),
+                // Not "Casting": the device's name above, and what kind it is.
+                castingLabel = stringResource(Res.string.wiim_output_subtitle),
             )
         }
 
@@ -231,6 +233,7 @@ private fun CastRow(
     title: String = stringResource(Res.string.cast),
     subtitle: String = stringResource(Res.string.cast_row_subtitle),
     icon: ImageVector? = null,
+    castingLabel: String = stringResource(Res.string.cast_casting),
 ) {
     val haptics = rememberHaptics()
     val casting = cast.connectedName != null
@@ -278,7 +281,7 @@ private fun CastRow(
             Text(
                 text = when {
                     cast.connecting -> stringResource(Res.string.cast_connecting)
-                    casting -> stringResource(Res.string.cast_casting)
+                    casting -> castingLabel
                     else -> subtitle
                 },
                 style = MaterialTheme.typography.labelMedium,

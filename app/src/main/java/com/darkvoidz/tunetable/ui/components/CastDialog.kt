@@ -59,7 +59,6 @@ import com.darkvoidz.tunetable.sharedui.resources.wiim_search_failed
 import com.darkvoidz.tunetable.sharedui.resources.wiim_searching
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import com.darkvoidz.tunetable.ui.haptics.Haptic
 import com.darkvoidz.tunetable.ui.haptics.rememberHaptics
@@ -122,7 +121,7 @@ fun CastDialog(
             }
             if (cast.casting) {
                 PopupPillButton(
-                    label = stringResource(R.string.cast_stop),
+                    label = stringResource(if (linkPlay) R.string.disconnect else R.string.cast_stop),
                     onClick = {
                         haptics.play(Haptic.Select)
                         if (linkPlay) WiimController.disconnect(resumeHere = true) else CastController.disconnect(resumeHere = true)
@@ -157,7 +156,7 @@ fun CastDialog(
             } else {
                 cast.devices.forEach { device ->
                     CastDeviceRow(
-                        icon = if (linkPlay) Icons.Rounded.Speaker else null,
+                        linkPlay = linkPlay,
                         name = device.name,
                         connecting = device.connecting,
                         connected = cast.casting && device.connected,
@@ -195,7 +194,7 @@ fun CastDialog(
 
 @Composable
 private fun CastDeviceRow(
-    icon: ImageVector?,
+    linkPlay: Boolean,
     name: String,
     connecting: Boolean,
     connected: Boolean,
@@ -238,7 +237,11 @@ private fun CastDeviceRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = icon ?: if (connected) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                imageVector = when {
+                    linkPlay -> Icons.Rounded.Speaker
+                    connected -> Icons.Rounded.CastConnected
+                    else -> Icons.Rounded.Cast
+                },
                 contentDescription = null,
                 tint = Accent.TileGlyph,
                 modifier = Modifier.size(20.dp),
@@ -259,7 +262,11 @@ private fun CastDeviceRow(
             if (connecting || connected) {
                 Text(
                     text = stringResource(
-                        if (connecting) R.string.cast_device_connecting else R.string.cast_device_connected,
+                        when {
+                            connecting -> R.string.cast_device_connecting
+                            linkPlay -> R.string.connected
+                            else -> R.string.cast_device_connected
+                        },
                     ),
                     modifier = Modifier.padding(top = 1.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),

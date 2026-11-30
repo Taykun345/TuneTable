@@ -248,16 +248,14 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override val castState: StateFlow<CastUi> by lazy {
         CastController.ensureStarted(app)
-        CastController.state
-            .map { CastUi(supported = it.supported, connectedName = it.connectedName, connecting = it.connecting) }
-            .stateIn(scope, SharingStarted.Eagerly, CastUi())
+        CastController.state.toUi()
     }
 
-    override val speakers: StateFlow<CastUi> by lazy {
-        WiimController.state
-            .map { CastUi(supported = true, connectedName = it.connectedName, connecting = it.connecting) }
+    override val speakers: StateFlow<CastUi> by lazy { WiimController.state.toUi() }
+
+    private fun StateFlow<CastController.State>.toUi(): StateFlow<CastUi> =
+        map { CastUi(supported = it.supported, connectedName = it.connectedName, connecting = it.connecting) }
             .stateIn(scope, SharingStarted.Eagerly, CastUi())
-    }
 
     @Composable
     override fun SpeakerDialog(hazeState: HazeState, onDismiss: () -> Unit) =
