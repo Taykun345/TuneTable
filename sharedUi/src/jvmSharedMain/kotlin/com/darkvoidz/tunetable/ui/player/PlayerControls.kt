@@ -1616,7 +1616,7 @@ private fun rememberOutputGlyph(): OutputGlyph {
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
     return when {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
-        speakers.devices.any { it.connected } -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
+        speakers.connectedName != null -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
         else -> when (active?.kind) {
             // No active row is the phone too — the caption under the pill

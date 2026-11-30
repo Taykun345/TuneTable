@@ -231,7 +231,7 @@ object WiimController {
         val json = jsonOf(body) ?: return null
         val uuid = json.text("uuid")?.takeIf { it.isNotBlank() } ?: return null
         if (listOf("project", "firmware", "hardware").none { json.text(it) != null }) return null
-        return uuid to (json.text("DeviceName") ?: json.text("ssid") ?: "WiiM")
+        return uuid to (json.text("DeviceName") ?: json.text("ssid") ?: "LinkPlay")
     }
 
     internal fun parsePlayer(body: String): PlayerStatus? {

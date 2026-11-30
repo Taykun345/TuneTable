@@ -253,25 +253,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             .stateIn(scope, SharingStarted.Eagerly, CastUi())
     }
 
-    override val speakers: StateFlow<SpeakersUi> by lazy {
-        combine(WiimController.state, WiimController.search) { state, search ->
-            SpeakersUi(
-                devices = state.devices.map { SpeakerUi(it.id, it.name, it.connecting, it.connected) },
-                search = when (search) {
-                    WiimController.Search.IDLE -> SpeakerSearch.IDLE
-                    WiimController.Search.SEARCHING -> SpeakerSearch.SEARCHING
-                    WiimController.Search.NOTHING_FOUND -> SpeakerSearch.NOTHING_FOUND
-                    WiimController.Search.NO_WIFI -> SpeakerSearch.NO_WIFI
-                    WiimController.Search.FAILED -> SpeakerSearch.FAILED
-                },
-            )
-        }.stateIn(scope, SharingStarted.Eagerly, SpeakersUi())
+    override val speakers: StateFlow<CastUi> by lazy {
+        WiimController.state
+            .map { CastUi(supported = true, connectedName = it.connectedName, connecting = it.connecting) }
+            .stateIn(scope, SharingStarted.Eagerly, CastUi())
     }
 
-    override fun discoverSpeakers(): () -> Unit = WiimController.discover(app)
-
-    // Takes over from a receiver or the watch itself — see WiimPlayback.start.
-    override fun selectSpeaker(id: String) = WiimController.connect(id)
+    @Composable
+    override fun SpeakerDialog(hazeState: HazeState, onDismiss: () -> Unit) =
+        com.darkvoidz.tunetable.ui.components.CastDialog(hazeState = hazeState, onDismiss = onDismiss, linkPlay = true)
 
     @Composable
     override fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) =
