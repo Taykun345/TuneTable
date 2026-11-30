@@ -187,10 +187,16 @@ object WiimController {
     }
 
     private fun publish() {
+        val listed = known.values.filter { it.uuid in reachable || it.uuid == connected?.uuid }
+        // Two speakers left on their factory name ("WiiM Mini") would be two identical rows.
+        val shared = listed.groupingBy { it.name.lowercase() }.eachCount().filterValues { it > 1 }.keys
         _state.value = CastController.State(
             supported = true,
-            devices = known.values.filter { it.uuid in reachable || it.uuid == connected?.uuid }
-                .map { CastController.Device(it.uuid, it.name, it.uuid == connecting, it.uuid == connected?.uuid) }
+            devices = listed
+                .map {
+                    val name = if (it.name.lowercase() in shared) "${it.name} (${it.address})" else it.name
+                    CastController.Device(it.uuid, name, it.uuid == connecting, it.uuid == connected?.uuid)
+                }
                 .sortedBy { it.name.lowercase() },
             connectedName = connected?.name,
             connecting = connecting != null,
