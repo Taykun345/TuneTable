@@ -29,6 +29,9 @@ class SmbTest {
         assertEquals("h" to 1445, SmbConfig.splitHostPort("smb://h:1445/x"))
         assertEquals("::1" to 1445, SmbConfig.splitHostPort("[::1]:1445"))
         assertEquals("::1" to 445, SmbConfig.splitHostPort("[::1]"))
+        // Unbracketed IPv6 is all address: its last group is not a port.
+        assertEquals("fe80::1" to 445, SmbConfig.splitHostPort("fe80::1"))
+        assertEquals("fd00::10:1" to 445, SmbConfig.splitHostPort("FD00::10:1"))
         assertEquals("nas" to 445, SmbConfig.splitHostPort("nas:99999"))
         assertEquals("nas" to 445, SmbConfig.splitHostPort("nas:abc"))
     }

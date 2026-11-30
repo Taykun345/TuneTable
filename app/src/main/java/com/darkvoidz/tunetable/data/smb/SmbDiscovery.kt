@@ -6,6 +6,7 @@ import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.mssmb2.SMB2CreateDisposition
 import com.hierynomus.mssmb2.SMB2ImpersonationLevel
 import com.hierynomus.mssmb2.SMB2ShareAccess
+import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.smbj.share.DiskShare
 import com.hierynomus.smbj.share.PipeShare
 import kotlinx.coroutines.Dispatchers
@@ -135,33 +136,42 @@ object SmbDiscovery {
 
     // ---- Shares and folders --------------------------------------------------
 
-    /** The disk shares on [host], admin and hidden ones left out. Signs in as guest with blank credentials. */
+    /**
+     * The disk shares on [host], admin and hidden ones left out. Signs in as
+     * guest with blank credentials. A refused sign-in is the server's
+     * [SMBApiException]; anything that goes wrong after it, listing included,
+     * is an [SmbConnection.SmbException] — the share can still be typed.
+     */
     suspend fun listShares(host: String, username: String, password: String): List<String> = withContext(Dispatchers.IO) {
         val (name, port) = SmbConfig.splitHostPort(host)
         val (client, session) = SmbConnection.session(name, port, username, password, timeoutSeconds = 8)
         client.use {
-            (session.connectShare("IPC$") as PipeShare).use { ipc ->
-                ipc.open(
-                    "srvsvc",
-                    SMB2ImpersonationLevel.Impersonation,
-                    EnumSet.of(AccessMask.MAXIMUM_ALLOWED),
-                    null,
-                    SMB2ShareAccess.ALL,
-                    SMB2CreateDisposition.FILE_OPEN,
-                    null,
-                ).use { pipe ->
-                    pipe.transact(RPC_BIND)
-                    var reply = pipe.transact(SHARE_ENUM_REQUEST)
-                    var stub = rpcStub(reply)
-                    while (stub == null) {
-                        val more = ByteArray(65_536)
-                        val read = pipe.read(more)
-                        if (read <= 0) break
-                        reply += more.copyOf(read)
-                        stub = rpcStub(reply)
+            try {
+                (session.connectShare("IPC$") as PipeShare).use { ipc ->
+                    ipc.open(
+                        "srvsvc",
+                        SMB2ImpersonationLevel.Impersonation,
+                        EnumSet.of(AccessMask.MAXIMUM_ALLOWED),
+                        null,
+                        SMB2ShareAccess.ALL,
+                        SMB2CreateDisposition.FILE_OPEN,
+                        null,
+                    ).use { pipe ->
+                        pipe.transact(RPC_BIND)
+                        var reply = pipe.transact(SHARE_ENUM_REQUEST)
+                        var stub = rpcStub(reply)
+                        while (stub == null) {
+                            val more = ByteArray(65_536)
+                            val read = pipe.read(more)
+                            if (read <= 0) break
+                            reply += more.copyOf(read)
+                            stub = rpcStub(reply)
+                        }
+                        parseShareEnum(stub ?: throw SmbConnection.SmbException("The server did not list its shares"))
                     }
-                    parseShareEnum(stub ?: throw SmbConnection.SmbException("The server did not list its shares"))
                 }
+            } catch (e: SMBApiException) {
+                throw SmbConnection.SmbException("The server did not list its shares (${e.status})")
             }
         }
     }
@@ -172,7 +182,9 @@ object SmbDiscovery {
             val (name, port) = SmbConfig.splitHostPort(host)
             val (client, session) = SmbConnection.session(name, port, username, password, timeoutSeconds = 8)
             client.use {
-                (session.connectShare(share) as DiskShare).use { disk ->
+                val disk = session.connectShare(share) as? DiskShare
+                    ?: throw SmbConnection.SmbException("\"$share\" is not a file share")
+                disk.use {
                     SmbClient.listDir(disk, path)
                         .filter { it.isDirectory && !it.path.startsWith(".") && !it.path.startsWith("$") }
                         .map { it.path }
@@ -205,7 +217,8 @@ object SmbDiscovery {
         while (at + 24 <= pdus.size) {
             if (pdus[at + 2].toInt() == 3) throw SmbConnection.SmbException("The server refused to list its shares")
             val length = (pdus[at + 8].toInt() and 0xFF) or ((pdus[at + 9].toInt() and 0xFF) shl 8)
-            if (length < 24 || at + length > pdus.size) return null
+            if (length < 24) throw SmbConnection.SmbException("The server's share list is malformed")
+            if (at + length > pdus.size) return null
             out.write(pdus, at + 24, length - 24)
             val last = pdus[at + 3].toInt() and 0x02 != 0
             at += length

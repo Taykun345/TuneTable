@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.data.smb
 
+import com.hierynomus.protocol.transport.TransportException
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
@@ -73,20 +74,21 @@ object SmbConnection {
      * never disturbs the library that is playing. A host saved by name is
      * found where it is now — see [SmbDiscovery.addressFor].
      */
-    fun session(host: String, port: Int, username: String, password: String, timeoutSeconds: Long = 20): Pair<SMBClient, Session> {
+    fun session(host: String, port: Int, username: String, password: String, timeoutSeconds: Long = 30): Pair<SMBClient, Session> {
+        // Read, write and transact (negotiate, sign-in, RPC) alike; the TCP
+        // connect itself is smbj's 5 s.
         val config = SmbConfig.builder()
             .withTimeout(timeoutSeconds, TimeUnit.SECONDS)
-            .withReadTimeout(30, TimeUnit.SECONDS)
-            .withWriteTimeout(30, TimeUnit.SECONDS)
-            .withTransactTimeout(30, TimeUnit.SECONDS)
             .build()
         val newClient = SMBClient(config)
         try {
             val address = SmbDiscovery.addressFor(host)
             val newConnection = try {
                 newClient.connect(address, port)
-            } catch (e: IOException) {
-                // smbj speaks SMB2 and up; an SMB1-only server just fails to negotiate.
+            } catch (e: TransportException) {
+                // smbj speaks SMB2 and up; an SMB1-only server takes the
+                // connection, then fails the negotiate. A refused or timed-out
+                // connect is not that, and is not worth a second knock.
                 if (SmbDiscovery.isSmb1Only(address, port)) throw Smb1OnlyException()
                 throw e
             }

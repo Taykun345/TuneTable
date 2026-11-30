@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import com.darkvoidz.tunetable.data.smb.SmbConnection
 import com.darkvoidz.tunetable.data.smb.SmbDiscovery
 import com.darkvoidz.tunetable.data.smb.SmbRepository
 import com.darkvoidz.tunetable.data.settings.AppSettings
+import com.hierynomus.mserref.NtStatus
 import com.hierynomus.mssmb2.SMBApiException
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.catch
@@ -125,6 +127,7 @@ fun SmbFinder(
 
     LaunchedEffect(round) {
         scanning = true
+        hosts = emptyList()
         withTimeoutOrNull(8_000) { SmbDiscovery.scan().catch { }.collect { hosts = it } }
         scanning = false
     }
@@ -135,6 +138,8 @@ fun SmbFinder(
     }
 
     fun loadShares(target: SmbDiscovery.Host) {
+        if (busy) return
+        host = target
         busy = true
         error = null
         scope.launch {
@@ -142,14 +147,16 @@ fun SmbFinder(
                 .onSuccess { shares = it }
                 .onFailure { e ->
                     when {
-                        // Refused as guest: the usual answer from Windows. Ask, once.
-                        e is SMBApiException && !signIn -> signIn = true
-                        e is SMBApiException || e is SmbConnection.Smb1OnlyException -> error = describe(e)
+                        e is SmbConnection.Smb1OnlyException -> error = describe(e)
+                        // Refused, or not shown the list, as guest: the usual
+                        // answer from Windows. Ask, once.
+                        (e is SMBApiException || e is SmbConnection.SmbException) && !signIn -> signIn = true
                         // Signed in, but no list: let the share be typed.
-                        else -> {
+                        e is SmbConnection.SmbException -> {
                             shares = emptyList()
                             error = describe(e)
                         }
+                        else -> error = describe(e)
                     }
                 }
             busy = false
@@ -157,6 +164,7 @@ fun SmbFinder(
     }
 
     fun openFolder(target: SmbDiscovery.Host, inShare: String, at: String) {
+        if (busy) return
         busy = true
         error = null
         scope.launch {
@@ -166,8 +174,37 @@ fun SmbFinder(
                     path = at
                     folders = it
                 }
-                .onFailure { error = describe(it) }
+                .onFailure {
+                    // A share guests may not open: sign in, then pick again.
+                    if (it is SMBApiException && it.status == NtStatus.STATUS_ACCESS_DENIED && !signIn) {
+                        signIn = true
+                        shares = null
+                    } else {
+                        error = describe(it)
+                    }
+                }
             busy = false
+        }
+    }
+
+    // Back steps out of the folder, the share, then the server, which
+    // forgets the sign-in so the next server starts as guest again.
+    BackHandler(enabled = host != null && !busy) {
+        error = null
+        when {
+            share != null && path.isNotEmpty() -> openFolder(host!!, share!!, path.substringBeforeLast('/', ""))
+            share != null -> {
+                share = null
+                folders = null
+            }
+            else -> {
+                host = null
+                shares = null
+                signIn = false
+                username = ""
+                password = ""
+                typedShare = ""
+            }
         }
     }
 
@@ -222,10 +259,7 @@ fun SmbFinder(
             when {
                 target == null -> hosts.forEach { found ->
                     AlertRule()
-                    AlertAction(label = found.name, emphasised = false, enabled = !busy, onClick = {
-                        host = found
-                        loadShares(found)
-                    })
+                    AlertAction(label = found.name, emphasised = false, enabled = !busy, onClick = { loadShares(found) })
                 }
                 share != null -> (listOfNotNull("..".takeIf { path.isNotEmpty() }) + folders.orEmpty()).forEach { folder ->
                     AlertRule()
@@ -272,7 +306,7 @@ fun SmbFinder(
                     label = stringResource(R.string.smb_continue),
                     emphasised = true,
                     enabled = !busy && typedShare.isNotBlank(),
-                    onClick = { openFolder(target, typedShare.trim(), "") },
+                    onClick = { openFolder(target, typedShare.trim().trim('/', '\\'), "") },
                 )
             }
             shares == null && signIn -> {

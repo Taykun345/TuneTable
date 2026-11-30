@@ -71,6 +71,9 @@ class SmbDiscoveryTest {
         val two = pdu(stub.copyOfRange(20, stub.size), last = true)
         assertNull(SmbDiscovery.rpcStub(one))
         assertEquals(listOf("Music", "Video"), SmbDiscovery.parseShareEnum(SmbDiscovery.rpcStub(one + two)!!))
+        // A fragment too short to be one is broken, not a reason to wait for more.
+        val broken = one.copyOf().also { it[8] = 4; it[9] = 0 }
+        assertTrue(runCatching { SmbDiscovery.rpcStub(broken) }.exceptionOrNull() is SmbConnection.SmbException)
     }
 
     @Test
