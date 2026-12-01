@@ -1259,8 +1259,8 @@
     <string name="song_cache_unlimited_subtitle">Sınır yok. Önbellekteki ses, depolama alanı dolana kadar büyüyebilir.</string>
     <string name="clear_song_cache_title">Şarkı önbelleği temizlensin mi?</string>
     <string name="clear_song_cache_warning">Önbellekteki tüm şarkılar silinecek ve önbellekteki şarkılar klasörü boşaltılacak. Bir sonraki çalışta yeniden akışla oynatılacaklar.</string>
-    <string name="import_spotify">Spotify’den içe aktar</string>
-    <string name="import_spotify_subtitle">Bir çalma listesi bağlantısından</string>
+    <string name="import_spotify">Bağlantıdan ekle</string>
+    <string name="import_spotify_subtitle">Spotify, YouTube Music veya YouTube</string>
     <string name="local_playlist_subtitle">%1$d şarkı · Bu cihazda</string>
     <string name="lossless_output_permission_denied">Yakındaki cihazlar izni kapalı</string>
     <string name="lossless_output_permission_denied_detail">Ayarlar’ı açmak ve Yakındaki cihazlara izin vermek için dokunun — olmadan Bluetooth kodunuzu okuyamayız</string>
@@ -1273,18 +1273,18 @@
     <string name="spotify_empty_playlists">Bu hesapta çalma listesi yok</string>
     <string name="spotify_empty_tracks">Bu çalma listesinde şarkı yok</string>
     <string name="spotify_import_button">İçe aktar</string>
-    <string name="spotify_import_description">Herkese açık bir çalma listesi bağlantısı yapıştırın. Şarkılar YouTube Music’de eşleştirilir.</string>
-    <string name="spotify_import_description_local">Herkese açık bir çalma listesi bağlantısı yapıştırın. Şarkılar YouTube Music’de eşleştirilir ve bu cihaza kaydedilir.</string>
+    <string name="spotify_import_description">Spotify, YouTube Music veya YouTube çalma listesi bağlantısı yapıştır. Spotify şarkıları YouTube Music\'te eşleştirilir.</string>
+    <string name="spotify_import_description_local">Spotify, YouTube Music veya YouTube çalma listesi bağlantısı yapıştır. Spotify şarkıları YouTube Music\'te eşleştirilir ve bu cihaza kaydedilir.</string>
     <string name="spotify_import_done">‘%1$s’ içe aktarıldı</string>
     <string name="spotify_import_empty_playlist">Bu çalma listesinde şarkı yok</string>
     <string name="spotify_import_failed">Çalma listesi içe aktarılamadı: %1$s</string>
     <string name="spotify_import_fetching">Spotify çalma listesi okunuyor…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Bu bir Spotify çalma listesi bağlantısı değil.</string>
+    <string name="spotify_import_hint">Çalma listesi bağlantısı</string>
+    <string name="spotify_import_invalid">Bu bir çalma listesi bağlantısı değil.</string>
     <string name="spotify_import_local_fallback">YouTube Music’de oluşturulamadı, bu yüzden ‘%1$s’ bu cihaza kaydedildi.</string>
     <string name="spotify_import_matching">Şarkılar eşleştiriliyor %1$d / %2$d</string>
     <string name="spotify_import_none">Bu şarkılardan hiçbiri YouTube Music’de bulunamadı.</string>
-    <string name="spotify_import_title">Spotify çalma listesini içe aktar</string>
+    <string name="spotify_import_title">Bağlantıdan çalma listesi ekle</string>
     <string name="spotify_import_unmatched">%1$d şarkı YouTube Music’de bulunamadı</string>
     <string name="spotify_library_subtitle">Spotify çalma listeleriniz</string>
     <string name="spotify_sign_in">Spotify ile oturum aç</string>
@@ -1572,6 +1572,10 @@
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Mobil veri: %2$s · İndirilenler: %3$s</string>
+    <string name="audio_quality_note">Değişiklikler sonraki şarkıdan itibaren geçerli olur. İndirilen şarkılar kaydedildikleri kaliteyi korur.</string>
+    <string name="direct_source_stream_subtitle">Şarkıları ilk notadan itibaren eklentinden çal</string>
+    <string name="direct_source_stream_footer">Kapalı: şarkı YouTube\'da başlar ve ortasında eklentinin daha iyi kopyasına geçer. Açık: önce eklentiye sorulur ve şarkı baştan sona ondan çalar; sonraki şarkı yalnızca hemen öncesinde yüklenir. Başlaması biraz daha uzun sürebilir.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1612,4 +1616,6 @@
     <string name="smb_choose_folder">Müziğinizin olduğu klasörü seçin</string>
     <string name="smb_use_folder">Bu klasörü kullan</string>
     <string name="smb_smb1_only">Bu sunucu yalnızca TuneTable\'ın kullanamadığı SMB1\'i destekliyor. Sunucuda SMB2 veya daha yenisini açın.</string>
+    <string name="link_import_looking">Bağlantı kontrol ediliyor…</string>
+    <string name="link_import_added">\'%1$s\' kitaplığına eklendi</string>
 </resources>

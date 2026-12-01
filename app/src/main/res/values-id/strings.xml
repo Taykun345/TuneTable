@@ -1279,8 +1279,8 @@
     <string name="song_cache_unlimited_subtitle">Tanpa batas. Audio dalam cache bisa terus bertambah hingga penyimpanan penuh.</string>
     <string name="clear_song_cache_title">Hapus cache lagu?</string>
     <string name="clear_song_cache_warning">Semua lagu dalam cache akan dihapus dan folder lagu dalam cache akan dikosongkan. Lagu akan di-streaming lagi saat diputar berikutnya.</string>
-    <string name="import_spotify">Impor dari Spotify</string>
-    <string name="import_spotify_subtitle">Dari tautan playlist</string>
+    <string name="import_spotify">Tambah dari tautan</string>
+    <string name="import_spotify_subtitle">Spotify, YouTube Music, atau YouTube</string>
     <string name="local_playlist_subtitle">%1$d lagu · Di perangkat ini</string>
     <string name="lossless_output_permission_denied">Izin perangkat terdekat nonaktif</string>
     <string name="lossless_output_permission_denied_detail">Ketuk untuk membuka Pengaturan dan mengizinkan perangkat terdekat — tanpa itu codec Bluetooth Anda tidak bisa dibaca</string>
@@ -1293,18 +1293,18 @@
     <string name="spotify_empty_playlists">Tidak ada playlist di akun ini</string>
     <string name="spotify_empty_tracks">Playlist ini tidak punya lagu</string>
     <string name="spotify_import_button">Impor</string>
-    <string name="spotify_import_description">Tempelkan tautan playlist publik. Lagu dicocokkan di YouTube Music.</string>
-    <string name="spotify_import_description_local">Tempelkan tautan playlist publik. Lagu dicocokkan di YouTube Music dan disimpan di perangkat ini.</string>
+    <string name="spotify_import_description">Tempel tautan playlist Spotify, YouTube Music, atau YouTube. Lagu Spotify dicocokkan di YouTube Music.</string>
+    <string name="spotify_import_description_local">Tempel tautan playlist Spotify, YouTube Music, atau YouTube. Lagu Spotify dicocokkan di YouTube Music dan disimpan di perangkat ini.</string>
     <string name="spotify_import_done">‘%1$s’ diimpor</string>
     <string name="spotify_import_empty_playlist">Tidak ada lagu di playlist ini</string>
     <string name="spotify_import_failed">Gagal mengimpor playlist: %1$s</string>
     <string name="spotify_import_fetching">Membaca playlist Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Itu bukan tautan playlist Spotify.</string>
+    <string name="spotify_import_hint">Tautan playlist</string>
+    <string name="spotify_import_invalid">Itu bukan tautan playlist.</string>
     <string name="spotify_import_local_fallback">Tidak bisa dibuat di YouTube Music, jadi ‘%1$s’ disimpan di perangkat ini.</string>
     <string name="spotify_import_matching">Mencocokkan lagu %1$d dari %2$d</string>
     <string name="spotify_import_none">Tidak ada lagu itu yang ditemukan di YouTube Music.</string>
-    <string name="spotify_import_title">Impor playlist Spotify</string>
+    <string name="spotify_import_title">Tambah playlist dari tautan</string>
     <string name="spotify_import_unmatched">%1$d lagu tidak ditemukan di YouTube Music</string>
     <string name="spotify_library_subtitle">Playlist Spotify Anda</string>
     <string name="spotify_sign_in">Masuk dengan Spotify</string>
@@ -1586,6 +1586,10 @@
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Data seluler: %2$s · Unduhan: %3$s</string>
+    <string name="audio_quality_note">Perubahan berlaku mulai lagu berikutnya. Lagu yang diunduh tetap dalam kualitas saat disimpan.</string>
+    <string name="direct_source_stream_subtitle">Putar dari add-on sejak nada pertama</string>
+    <string name="direct_source_stream_footer">Mati: lagu mulai di YouTube lalu beralih ke salinan add-on yang lebih baik di tengah jalan. Nyala: add-on ditanya lebih dulu dan memutar lagu sampai habis; lagu berikutnya baru diambil sesaat sebelumnya. Lagu mungkin butuh sedikit lebih lama untuk mulai.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1626,4 +1630,6 @@
     <string name="smb_choose_folder">Pilih folder tempat musik Anda</string>
     <string name="smb_use_folder">Gunakan folder ini</string>
     <string name="smb_smb1_only">Server ini hanya mendukung SMB1, yang tidak bisa digunakan TuneTable. Aktifkan SMB2 atau yang lebih baru di server.</string>
+    <string name="link_import_looking">Mencari tautan…</string>
+    <string name="link_import_added">\'%1$s\' ditambahkan ke koleksimu</string>
 </resources>

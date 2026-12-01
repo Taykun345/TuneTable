@@ -1279,8 +1279,8 @@
     <string name="song_cache_unlimited_subtitle">无上限。缓存的音频会一直增长，直到存储空间用完。</string>
     <string name="clear_song_cache_title">清除歌曲缓存？</string>
     <string name="clear_song_cache_warning">所有已缓存的歌曲都将被删除，已缓存歌曲文件夹也会被清空。下次播放时会重新在线播放。</string>
-    <string name="import_spotify">从 Spotify 导入</string>
-    <string name="import_spotify_subtitle">从播放列表链接</string>
+    <string name="import_spotify">通过链接添加</string>
+    <string name="import_spotify_subtitle">Spotify、YouTube Music 或 YouTube</string>
     <string name="local_playlist_subtitle">%1$d 首歌曲 · 本设备上</string>
     <string name="lossless_output_permission_denied">附近设备权限未开启</string>
     <string name="lossless_output_permission_denied_detail">点按以打开设置并允许「附近设备」——没有它就无法读取你的蓝牙编解码器</string>
@@ -1293,18 +1293,18 @@
     <string name="spotify_empty_playlists">此账号没有播放列表</string>
     <string name="spotify_empty_tracks">此播放列表没有歌曲</string>
     <string name="spotify_import_button">导入</string>
-    <string name="spotify_import_description">粘贴公开播放列表链接。歌曲将在 YouTube Music 上匹配。</string>
-    <string name="spotify_import_description_local">粘贴公开播放列表链接。歌曲将在 YouTube Music 上匹配并保存到本设备。</string>
+    <string name="spotify_import_description">粘贴 Spotify、YouTube Music 或 YouTube 的歌单链接。Spotify 歌曲会在 YouTube Music 上匹配。</string>
+    <string name="spotify_import_description_local">粘贴 Spotify、YouTube Music 或 YouTube 的歌单链接。Spotify 歌曲会在 YouTube Music 上匹配并保存在此设备上。</string>
     <string name="spotify_import_done">已导入“%1$s”</string>
     <string name="spotify_import_empty_playlist">此播放列表中没有歌曲</string>
     <string name="spotify_import_failed">无法导入播放列表：%1$s</string>
     <string name="spotify_import_fetching">正在读取 Spotify 播放列表…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">这不是 Spotify 播放列表链接。</string>
+    <string name="spotify_import_hint">歌单链接</string>
+    <string name="spotify_import_invalid">这不是歌单链接。</string>
     <string name="spotify_import_local_fallback">无法在 YouTube Music 上创建，因此“%1$s”已保存到本设备。</string>
     <string name="spotify_import_matching">正在匹配歌曲 %1$d / %2$d</string>
     <string name="spotify_import_none">这些歌曲都未在 YouTube Music 上找到。</string>
-    <string name="spotify_import_title">导入 Spotify 播放列表</string>
+    <string name="spotify_import_title">通过链接添加歌单</string>
     <string name="spotify_import_unmatched">%1$d 首歌曲未在 YouTube Music 上找到</string>
     <string name="spotify_library_subtitle">你的 Spotify 播放列表</string>
     <string name="spotify_sign_in">使用 Spotify 登录</string>
@@ -1586,6 +1586,10 @@
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
 
+    <string name="audio_quality_summary">Wi-Fi：%1$s · 移动数据：%2$s · 下载：%3$s</string>
+    <string name="audio_quality_note">更改将从下一首歌开始生效。已下载的歌曲保持保存时的音质。</string>
+    <string name="direct_source_stream_subtitle">从第一个音符起就用插件播放</string>
+    <string name="direct_source_stream_footer">关闭：歌曲先在 YouTube 上开始，中途换成插件的更好版本。开启：先向插件请求并全程由它播放，下一首只在快开始时才加载。歌曲开始播放可能会稍慢一点。</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1626,4 +1630,6 @@
     <string name="smb_choose_folder">选择存放音乐的文件夹</string>
     <string name="smb_use_folder">使用此文件夹</string>
     <string name="smb_smb1_only">此服务器仅支持 SMB1，TuneTable 无法使用。请在服务器上启用 SMB2 或更高版本。</string>
+    <string name="link_import_looking">正在查找链接…</string>
+    <string name="link_import_added">已将“%1$s”添加到资料库</string>
 </resources>

@@ -1285,8 +1285,8 @@
     <string name="song_cache_unlimited_subtitle">ไม่มีขีดจำกัด เสียงในแคชอาจเพิ่มขึ้นจนพื้นที่จัดเก็บเต็ม</string>
     <string name="clear_song_cache_title">ล้างแคชเพลงใช่ไหม</string>
     <string name="clear_song_cache_warning">เพลงในแคชทั้งหมดจะถูกลบและโฟลเดอร์เพลงในแคชจะว่างเปล่า เพลงจะสตรีมใหม่ในครั้งถัดไปที่เล่น</string>
-    <string name="import_spotify">นำเข้าจาก Spotify</string>
-    <string name="import_spotify_subtitle">จากลิงก์เพลย์ลิสต์</string>
+    <string name="import_spotify">เพิ่มจากลิงก์</string>
+    <string name="import_spotify_subtitle">Spotify, YouTube Music หรือ YouTube</string>
     <string name="local_playlist_subtitle">%1$d เพลง · ในเครื่องนี้</string>
     <string name="lossless_output_permission_denied">สิทธิ์อุปกรณ์ใกล้เคียงปิดอยู่</string>
     <string name="lossless_output_permission_denied_detail">แตะเพื่อเปิดการตั้งค่าและอนุญาตอุปกรณ์ใกล้เคียง — หากไม่มีจะอ่านโคเดกบลูทูธของคุณไม่ได้</string>
@@ -1299,18 +1299,18 @@
     <string name="spotify_empty_playlists">ไม่มีเพลย์ลิสต์ในบัญชีนี้</string>
     <string name="spotify_empty_tracks">เพลย์ลิสต์นี้ไม่มีเพลง</string>
     <string name="spotify_import_button">นำเข้า</string>
-    <string name="spotify_import_description">วางลิงก์เพลย์ลิสต์สาธารณะ เพลงจะถูกจับคู่บน YouTube Music</string>
-    <string name="spotify_import_description_local">วางลิงก์เพลย์ลิสต์สาธารณะ เพลงจะถูกจับคู่บน YouTube Music และบันทึกไว้ในเครื่องนี้</string>
+    <string name="spotify_import_description">วางลิงก์เพลย์ลิสต์จาก Spotify, YouTube Music หรือ YouTube เพลงจาก Spotify จะถูกจับคู่ใน YouTube Music</string>
+    <string name="spotify_import_description_local">วางลิงก์เพลย์ลิสต์จาก Spotify, YouTube Music หรือ YouTube เพลงจาก Spotify จะถูกจับคู่ใน YouTube Music และบันทึกไว้ในอุปกรณ์นี้</string>
     <string name="spotify_import_done">นำเข้า ‘%1$s’ แล้ว</string>
     <string name="spotify_import_empty_playlist">ไม่มีเพลงในเพลย์ลิสต์นี้</string>
     <string name="spotify_import_failed">นำเข้าเพลย์ลิสต์ไม่สำเร็จ: %1$s</string>
     <string name="spotify_import_fetching">กำลังอ่านเพลย์ลิสต์ Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">นี่ไม่ใช่ลิงก์เพลย์ลิสต์ของ Spotify</string>
+    <string name="spotify_import_hint">ลิงก์เพลย์ลิสต์</string>
+    <string name="spotify_import_invalid">นี่ไม่ใช่ลิงก์เพลย์ลิสต์</string>
     <string name="spotify_import_local_fallback">สร้างบน YouTube Music ไม่สำเร็จ จึงบันทึก ‘%1$s’ ไว้ในเครื่องนี้แทน</string>
     <string name="spotify_import_matching">กำลังจับคู่เพลง %1$d จาก %2$d</string>
     <string name="spotify_import_none">ไม่พบเพลงเหล่านั้นบน YouTube Music</string>
-    <string name="spotify_import_title">นำเข้าเพลย์ลิสต์จาก Spotify</string>
+    <string name="spotify_import_title">เพิ่มเพลย์ลิสต์จากลิงก์</string>
     <string name="spotify_import_unmatched">ไม่พบเพลง %1$d เพลงบน YouTube Music</string>
     <string name="spotify_library_subtitle">เพลย์ลิสต์ Spotify ของคุณ</string>
     <string name="spotify_sign_in">ลงชื่อเข้าใช้ด้วย Spotify</string>
@@ -1592,6 +1592,10 @@
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · อินเทอร์เน็ตมือถือ: %2$s · ดาวน์โหลด: %3$s</string>
+    <string name="audio_quality_note">การเปลี่ยนแปลงจะมีผลตั้งแต่เพลงถัดไป เพลงที่ดาวน์โหลดไว้จะคงคุณภาพตามที่บันทึกไว้</string>
+    <string name="direct_source_stream_subtitle">เล่นจากส่วนเสริมตั้งแต่โน้ตแรก</string>
+    <string name="direct_source_stream_footer">ปิด: เพลงเริ่มบน YouTube แล้วเปลี่ยนไปใช้เวอร์ชันที่ดีกว่าจากส่วนเสริมระหว่างเพลง เปิด: ถามส่วนเสริมก่อนและเล่นจากส่วนเสริมจนจบ เพลงถัดไปจะโหลดก่อนถึงคิวไม่นาน เพลงอาจใช้เวลาเริ่มนานขึ้นเล็กน้อย</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1632,4 +1636,6 @@
     <string name="smb_choose_folder">เลือกโฟลเดอร์ที่มีเพลงของคุณ</string>
     <string name="smb_use_folder">ใช้โฟลเดอร์นี้</string>
     <string name="smb_smb1_only">เซิร์ฟเวอร์นี้รองรับเฉพาะ SMB1 ซึ่ง TuneTable ใช้ไม่ได้ เปิด SMB2 ขึ้นไปบนเซิร์ฟเวอร์</string>
+    <string name="link_import_looking">กำลังตรวจสอบลิงก์…</string>
+    <string name="link_import_added">เพิ่ม \'%1$s\' ลงในคลังแล้ว</string>
 </resources>

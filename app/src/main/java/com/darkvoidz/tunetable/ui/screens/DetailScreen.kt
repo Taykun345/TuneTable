@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.screens
 
+import com.darkvoidz.tunetable.ui.components.TopBarExtras
 import com.darkvoidz.tunetable.ui.theme.accentFill
 import com.darkvoidz.tunetable.ui.theme.AccentStyle
 import com.darkvoidz.tunetable.ui.theme.Accent
@@ -51,6 +52,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -607,16 +610,91 @@ fun DetailScreen(
                     )
                 }
 
+                // Sideways, a release's sleeve, title and buttons hold still on
+                // the left while its tracks scroll on the right.
+                val sideHeader = !isArtist && reorder == null && maxWidth > maxHeight
+                val sideWidth = maxWidth * SIDE_HEADER_FRACTION
+                val sideSleeve = minOf(sideWidth * 0.5f, maxHeight * 0.36f)
+                if (sideHeader) {
+                    // The cover's colour, blurred, across the whole page and
+                    // fading out towards the tracks — no edge where the left
+                    // side stops.
+                    if (page.thumbnailUrl != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        AsyncImage(
+                            model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { alpha = 0.45f }
+                                .blur(48.dp, BlurredEdgeTreatment.Rectangle),
+                        )
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        0.15f to Color.Transparent,
+                                        0.75f to pageColor,
+                                        1f to pageColor,
+                                    ),
+                                ),
+                        )
+                    }
+                    // Play, Shuffle and Add to Library, up beside search.
+                    if (songs.isNotEmpty()) {
+                        TopBarExtras.Lend {
+                            ReleaseActions(
+                                page = page,
+                                onPlay = { onPlay(songs) },
+                                onShuffle = { onShuffle(songs) },
+                                onToggleLibrary = onToggleLibrary,
+                                onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
+                                buttonSize = TOP_BAR_ACTION_BUTTON,
+                                modifier = Modifier.width(TOP_BAR_ACTIONS_WIDTH),
+                            )
+                        }
+                    }
+                    Column(
+                        Modifier
+                            .width(sideWidth)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = contentPadding.calculateBottomPadding()),
+                    ) {
+                        ReleaseHeader(
+                            page = page,
+                            palette = palette,
+                            sleeveSize = sideSleeve,
+                            fullBleed = false,
+                            canvas = visibleCanvas,
+                            songs = songs,
+                            onPlay = { onPlay(songs) },
+                            onShuffle = { onShuffle(songs) },
+                            onArtistClick = onArtistClick.takeIf { folder == null },
+                            onToggleLibrary = onToggleLibrary,
+                            onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
+                            sideways = true,
+                        )
+                    }
+                }
+
                 if (reorder != null) {
                     reorder(palette)
                 } else LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = if (sideHeader) sideWidth else 0.dp),
                     // The artist photo runs edge-to-edge up under the glass bar;
                     // a release header clears the bar itself, see [ReleaseHeader].
-                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                    // Sideways the tracks start clear of the bar instead.
+                    contentPadding = PaddingValues(
+                        top = if (sideHeader) contentPadding.calculateTopPadding() else 0.dp,
+                        bottom = contentPadding.calculateBottomPadding(),
+                    ),
                 ) {
-            item(key = "header") {
+            if (!sideHeader) item(key = "header") {
                 if (isArtist) {
                     ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
                 } else {
@@ -984,6 +1062,11 @@ private fun ReleaseHeader(
     onToggleLibrary: (() -> Unit)?,
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
+    /**
+     * Landscape, beside the tracks: the page draws the blurred cover behind
+     * everything, and the buttons go up in the top bar — see [TopBarExtras].
+     */
+    sideways: Boolean = false,
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
     // Every row on a release carries the same credit — see [pageCredit] — so
@@ -999,7 +1082,7 @@ private fun ReleaseHeader(
     // Behind a framed sleeve, a soft blurred copy of it fading into the page,
     // so the top of the page carries the cover's colour without the page
     // itself turning that colour. Blur needs Android 12.
-    if (!bleed && page.thumbnailUrl != null && !artFailed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    if (!sideways && !bleed && page.thumbnailUrl != null && !artFailed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val pageColor = palette.background
         AsyncImage(
             model = page.thumbnailUrl.artworkAt(HEADER_ART_PX),
@@ -1169,16 +1252,43 @@ private fun ReleaseHeader(
             )
         }
 
-        if (songs.isNotEmpty()) {
-            // Only where YouTube said the release can be saved and the caller
-            // is willing to take the write — see [onToggleLibrary].
-            val library = page.library?.takeIf { onToggleLibrary != null }
+        if (songs.isNotEmpty() && !sideways) {
             Spacer(Modifier.height(18.dp))
-            Row(
+            ReleaseActions(
+                page = page,
+                onPlay = onPlay,
+                onShuffle = onShuffle,
+                onToggleLibrary = onToggleLibrary,
+                onDownloadAll = onDownloadAll,
                 modifier = Modifier
                     .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
                     .fillMaxWidth()
                     .padding(horizontal = HEADER_GUTTER),
+            )
+        }
+    }
+}
+}
+
+/**
+ * A release's Play, Shuffle and Add to Library — under its title, or, sideways,
+ * up in the top bar beside search.
+ */
+@Composable
+private fun ReleaseActions(
+    page: DetailPage,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onToggleLibrary: (() -> Unit)?,
+    onDownloadAll: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    buttonSize: Dp = RELEASE_SIDE_BUTTON,
+) {
+            // Only where YouTube said the release can be saved and the caller
+            // is willing to take the write — see [onToggleLibrary].
+            val library = page.library?.takeIf { onToggleLibrary != null }
+            Row(
+                modifier = modifier,
                 horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1192,7 +1302,7 @@ private fun ReleaseHeader(
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = buttonSize,
                         modifier = Modifier.weight(1f),
                     )
                     ActionPill(
@@ -1200,7 +1310,7 @@ private fun ReleaseHeader(
                         label = stringResource(R.string.shuffle),
                         onClick = onShuffle,
                         filled = false,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = buttonSize,
                         modifier = Modifier.weight(1f),
                     )
                     // The song cache's copies, saved to Downloads in one go —
@@ -1210,7 +1320,7 @@ private fun ReleaseHeader(
                             icon = Icons.Rounded.Download,
                             contentDescription = stringResource(R.string.download_all),
                             onClick = it,
-                            size = RELEASE_SIDE_BUTTON,
+                            size = buttonSize,
                         )
                     }
                     return@Row
@@ -1220,7 +1330,7 @@ private fun ReleaseHeader(
                     label = stringResource(R.string.play),
                     onClick = onPlay,
                     filled = true,
-                    size = RELEASE_SIDE_BUTTON,
+                    size = buttonSize,
                     modifier = Modifier.weight(1f),
                 )
                 ActionPill(
@@ -1228,7 +1338,7 @@ private fun ReleaseHeader(
                     label = stringResource(R.string.shuffle),
                     onClick = onShuffle,
                     filled = false,
-                    size = RELEASE_SIDE_BUTTON,
+                    size = buttonSize,
                     modifier = Modifier.weight(1f),
                 )
                 if (library != null) {
@@ -1243,7 +1353,7 @@ private fun ReleaseHeader(
                         },
                         onClick = { onToggleLibrary?.invoke() },
                         haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = buttonSize,
                     )
                 } else {
                     // Shown but greyed out for a guest, rather than leaving a
@@ -1252,14 +1362,11 @@ private fun ReleaseHeader(
                         icon = TuneTableIcons.Plus,
                         contentDescription = stringResource(R.string.add_to_library),
                         onClick = {},
-                        size = RELEASE_SIDE_BUTTON,
+                        size = buttonSize,
                         enabled = false,
                     )
                 }
             }
-        }
-    }
-}
 }
 
 /**
@@ -2643,3 +2750,10 @@ private fun pageCardEdgeWidth(): Dp = if (Accent.style == AccentStyle.NEON) Acce
 private val PAGE_CARD_RADIUS = 20.dp
 private val PAGE_CARD_SHAPE = RoundedCornerShape(PAGE_CARD_RADIUS)
 private val PAGE_CARD_INSET = 14.dp
+
+/** Landscape: how much of the width a release's sleeve and title take, beside its tracks. */
+private const val SIDE_HEADER_FRACTION = 0.4f
+
+/** Landscape: Play, Shuffle and Add to Library up in the top bar. */
+private val TOP_BAR_ACTIONS_WIDTH = 300.dp
+private val TOP_BAR_ACTION_BUTTON = 44.dp
