@@ -1311,8 +1311,8 @@
     <string name="song_cache_unlimited_subtitle">אין מגבלה. האודיו במטמון יכול לגדול עד שהאחסון יתמלא.</string>
     <string name="clear_song_cache_title">לנקות את מטמון השירים?</string>
     <string name="clear_song_cache_warning">כל השירים במטמון יימחקו ותיקיית השירים במטמון תתרוקן. הם יוזרמו שוב בפעם הבאה שתנגן אותם.</string>
-    <string name="import_spotify">ייבוא מ-Spotify</string>
-    <string name="import_spotify_subtitle">מקישור לפלייליסט</string>
+    <string name="import_spotify">הוספה מקישור</string>
+    <string name="import_spotify_subtitle">Spotify,‏ YouTube Music או YouTube</string>
     <string name="local_playlist_subtitle">%1$d שירים · במכשיר זה</string>
     <string name="lossless_output_permission_denied">הרשאת מכשירים בקרבת מקום כבויה</string>
     <string name="lossless_output_permission_denied_detail">הקישו לפתיחת ההגדרות ולאישור מכשירים בקרבת מקום — בלעדיה לא נוכל לזהות את מקודד ה-Bluetooth שלכם</string>
@@ -1325,18 +1325,18 @@
     <string name="spotify_empty_playlists">אין פלייליסטים בחשבון זה</string>
     <string name="spotify_empty_tracks">לפלייליסט זה אין שירים</string>
     <string name="spotify_import_button">ייבוא</string>
-    <string name="spotify_import_description">הדביקו קישור לפלייליסט ציבורי. השירים יותאמו ב-YouTube Music.</string>
-    <string name="spotify_import_description_local">הדביקו קישור לפלייליסט ציבורי. השירים יותאמו ב-YouTube Music ויישמרו במכשיר זה.</string>
+    <string name="spotify_import_description">הדביקו קישור לפלייליסט מ-Spotify,‏ YouTube Music או YouTube. שירי Spotify מותאמים ב-YouTube Music.</string>
+    <string name="spotify_import_description_local">הדביקו קישור לפלייליסט מ-Spotify,‏ YouTube Music או YouTube. שירי Spotify מותאמים ב-YouTube Music ונשמרים במכשיר הזה.</string>
     <string name="spotify_import_done">„%1$s” יובאה</string>
     <string name="spotify_import_empty_playlist">אין שירים בפלייליסט זה</string>
     <string name="spotify_import_failed">ייבוא הפלייליסט נכשל: %1$s</string>
     <string name="spotify_import_fetching">קורא את הפלייליסט של Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">זהו לא קישור לפלייליסט של Spotify.</string>
+    <string name="spotify_import_hint">קישור לפלייליסט</string>
+    <string name="spotify_import_invalid">זה לא קישור לפלייליסט.</string>
     <string name="spotify_import_local_fallback">לא ניתן היה ליצור אותה ב-YouTube Music, ולכן „%1$s” נשמרה במכשיר זה.</string>
     <string name="spotify_import_matching">מתאים שירים %1$d מתוך %2$d</string>
     <string name="spotify_import_none">אף אחד מהשירים הללו לא נמצא ב-YouTube Music.</string>
-    <string name="spotify_import_title">ייבוא פלייליסט מ-Spotify</string>
+    <string name="spotify_import_title">הוספת פלייליסט מקישור</string>
     <string name="spotify_import_unmatched">%1$d שירים לא נמצאו ב-YouTube Music</string>
     <string name="spotify_library_subtitle">הפלייליסטים שלכם ב-Spotify</string>
     <string name="spotify_sign_in">התחברות עם Spotify</string>
@@ -1625,6 +1625,10 @@
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · נתונים סלולריים: %2$s · הורדות: %3$s</string>
+    <string name="audio_quality_note">השינויים חלים מהשיר הבא. שירים שהורדו נשארים באיכות שבה נשמרו.</string>
+    <string name="direct_source_stream_subtitle">לנגן מהתוסף כבר מהצליל הראשון</string>
+    <string name="direct_source_stream_footer">כבוי: שיר מתחיל ב-YouTube ועובר באמצע לעותק הטוב יותר של התוסף. פועל: פונים קודם לתוסף והשיר מתנגן ממנו עד הסוף; השיר הבא נטען רק זמן קצר לפני תורו. ייתכן שהשיר ייקח רגע נוסף להתחיל.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1665,4 +1669,6 @@
     <string name="smb_choose_folder">בחרו את התיקייה שבה נמצאת המוזיקה</string>
     <string name="smb_use_folder">שימוש בתיקייה הזו</string>
     <string name="smb_smb1_only">השרת תומך רק ב-SMB1, ש-TuneTable לא יכולה להשתמש בו. הפעילו SMB2 ומעלה בשרת.</string>
+    <string name="link_import_looking">בודק את הקישור…</string>
+    <string name="link_import_added">\'%1$s\' נוסף לספרייה שלך</string>
 </resources>

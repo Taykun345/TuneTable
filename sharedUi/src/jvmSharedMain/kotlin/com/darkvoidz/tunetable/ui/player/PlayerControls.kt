@@ -1467,7 +1467,9 @@ private val PILL_OUTPUT_WIDE_SIZE = 21.dp
  * margin in theirs, so it is drawn smaller to stand the same height: about
  * 22dp on its own in the bottom row.
  */
-private val PILL_OUTPUT_AIRPLAY_SIZE = 19.5.dp
+// Raised from 19.5dp: on its own in the bottom row it read visibly smaller
+// than the lyrics and queue glyphs beside it.
+private val PILL_OUTPUT_AIRPLAY_SIZE = 22.5.dp
 
 /** Watch is drawn the full height of its box. */
 private val PILL_OUTPUT_TALL_SIZE = 17.dp
@@ -1528,7 +1530,9 @@ private fun PillDivider() {
         Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.20f)),
+            .background(
+                if (PlayerAccent.outlined) PlayerAccent.Start.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.20f),
+            ),
     )
 }
 
@@ -1676,7 +1680,15 @@ private fun PillSegment(
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(
+                when {
+                    !highlighted -> Color.Transparent
+                    // Neon lights a chosen segment in its accent, faintly, as it
+                    // does the playing row — grey read as a lighter surface.
+                    PlayerAccent.outlined -> PlayerAccent.Start.copy(alpha = 0.16f)
+                    else -> Color.White.copy(alpha = 0.14f)
+                },
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

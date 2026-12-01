@@ -1219,8 +1219,8 @@
     <string name="song_cache_unlimited_subtitle">Không giới hạn. Âm thanh trong bộ nhớ đệm có thể tăng cho đến khi đầy bộ nhớ.</string>
     <string name="clear_song_cache_title">Xóa bộ nhớ đệm bài hát?</string>
     <string name="clear_song_cache_warning">Tất cả bài hát trong bộ nhớ đệm sẽ bị xóa và thư mục bài hát trong bộ nhớ đệm sẽ trống. Chúng sẽ được phát trực tuyến lại vào lần phát tiếp theo.</string>
-    <string name="import_spotify">Nhập từ Spotify</string>
-    <string name="import_spotify_subtitle">Từ liên kết danh sách phát</string>
+    <string name="import_spotify">Thêm từ liên kết</string>
+    <string name="import_spotify_subtitle">Spotify, YouTube Music hoặc YouTube</string>
     <string name="local_playlist_subtitle">%1$d bài hát · Trên thiết bị này</string>
     <string name="lossless_output_permission_denied">Quyền thiết bị gần đang tắt</string>
     <string name="lossless_output_permission_denied_detail">Nhấn để mở Cài đặt và cho phép Thiết bị gần — thiếu quyền này chúng tôi không đọc được bộ giải mã Bluetooth của bạn</string>
@@ -1233,18 +1233,18 @@
     <string name="spotify_empty_playlists">Không có danh sách phát nào trên tài khoản này</string>
     <string name="spotify_empty_tracks">Danh sách phát này không có bài hát</string>
     <string name="spotify_import_button">Nhập</string>
-    <string name="spotify_import_description">Dán liên kết danh sách phát công khai. Bài hát được đối chiếu trên YouTube Music.</string>
-    <string name="spotify_import_description_local">Dán liên kết danh sách phát công khai. Bài hát được đối chiếu trên YouTube Music và lưu trên thiết bị này.</string>
+    <string name="spotify_import_description">Dán liên kết danh sách phát Spotify, YouTube Music hoặc YouTube. Bài hát Spotify được tìm trên YouTube Music.</string>
+    <string name="spotify_import_description_local">Dán liên kết danh sách phát Spotify, YouTube Music hoặc YouTube. Bài hát Spotify được tìm trên YouTube Music và lưu trên thiết bị này.</string>
     <string name="spotify_import_done">Đã nhập ‘%1$s’</string>
     <string name="spotify_import_empty_playlist">Không có bài hát trong danh sách phát này</string>
     <string name="spotify_import_failed">Không thể nhập danh sách phát: %1$s</string>
     <string name="spotify_import_fetching">Đang đọc danh sách phát Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Đó không phải liên kết danh sách phát Spotify.</string>
+    <string name="spotify_import_hint">Liên kết danh sách phát</string>
+    <string name="spotify_import_invalid">Đó không phải là liên kết danh sách phát.</string>
     <string name="spotify_import_local_fallback">Không tạo được trên YouTube Music, nên ‘%1$s’ đã được lưu trên thiết bị này.</string>
     <string name="spotify_import_matching">Đang đối chiếu bài hát %1$d / %2$d</string>
     <string name="spotify_import_none">Không tìm thấy bài hát nào trong số đó trên YouTube Music.</string>
-    <string name="spotify_import_title">Nhập danh sách phát Spotify</string>
+    <string name="spotify_import_title">Thêm danh sách phát từ liên kết</string>
     <string name="spotify_import_unmatched">%1$d bài hát không tìm thấy trên YouTube Music</string>
     <string name="spotify_library_subtitle">Danh sách phát Spotify của bạn</string>
     <string name="spotify_sign_in">Đăng nhập bằng Spotify</string>
@@ -1526,6 +1526,10 @@
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
 
+    <string name="audio_quality_summary">Wi-Fi: %1$s · Dữ liệu di động: %2$s · Tải xuống: %3$s</string>
+    <string name="audio_quality_note">Thay đổi áp dụng từ bài hát tiếp theo. Bài hát đã tải xuống giữ nguyên chất lượng khi được lưu.</string>
+    <string name="direct_source_stream_subtitle">Phát từ tiện ích bổ sung ngay từ nốt đầu</string>
+    <string name="direct_source_stream_footer">Tắt: bài hát bắt đầu trên YouTube rồi chuyển sang bản tốt hơn của tiện ích giữa chừng. Bật: hỏi tiện ích trước và phát từ đó đến hết; bài tiếp theo chỉ được tải ngay trước khi phát. Bài hát có thể mất thêm chút thời gian để bắt đầu.</string>
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1566,4 +1570,6 @@
     <string name="smb_choose_folder">Chọn thư mục chứa nhạc của bạn</string>
     <string name="smb_use_folder">Dùng thư mục này</string>
     <string name="smb_smb1_only">Máy chủ này chỉ hỗ trợ SMB1, TuneTable không dùng được. Hãy bật SMB2 trở lên trên máy chủ.</string>
+    <string name="link_import_looking">Đang kiểm tra liên kết…</string>
+    <string name="link_import_added">Đã thêm \'%1$s\' vào thư viện</string>
 </resources>
