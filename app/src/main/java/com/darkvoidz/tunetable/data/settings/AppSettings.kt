@@ -147,11 +147,12 @@ enum class ThemeMode(val label: String) {
 }
 
 /**
- * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
- * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
- * app shipped with before that, every weight its own and spaced tight.
+ * How the app's type is set. [DEFAULT] is Inter, each weight drawn one cut
+ * lighter and spaced to Apple Music's own screens; [LEGACY] is Inter as the
+ * app first set its type, every weight its own and spaced tight; [SYSTEM] is
+ * the phone's own font, on the same scale.
  */
-enum class AppFont { DEFAULT, LEGACY }
+enum class AppFont { DEFAULT, LEGACY, SYSTEM }
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -481,6 +482,9 @@ object AppSettings {
 
     /** Show the output / Listen Together pill under the player's transport. */
     val showListenTogetherButton = MutableStateFlow(false)
+
+    /** Also offer pre-releases (betas) as updates, not only the latest stable release. */
+    val betaUpdates = MutableStateFlow(false)
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
@@ -1134,6 +1138,7 @@ object AppSettings {
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
         )
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
+        betaUpdates.value = prefs.getBoolean(KEY_BETA_UPDATES, false)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, true)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
@@ -1582,6 +1587,11 @@ object AppSettings {
     fun setOnboardingComplete() {
         onboardingComplete.value = true
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
+    }
+
+    fun setBetaUpdates(value: Boolean) {
+        betaUpdates.value = value
+        prefs.edit().putBoolean(KEY_BETA_UPDATES, value).apply()
     }
 
     fun setStopOnTaskRemoved(value: Boolean) {
@@ -2480,6 +2490,7 @@ object AppSettings {
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
+    private const val KEY_BETA_UPDATES = "beta_updates"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"

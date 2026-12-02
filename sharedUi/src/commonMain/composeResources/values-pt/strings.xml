@@ -214,4 +214,5 @@
     <string name="wiim_nothing_found">Nada encontrado. Verifique se o dispositivo está ligado e nesta rede Wi-Fi. Uma VPN neste telefone, ou uma rede de convidados que isola dispositivos, pode escondê-lo.</string>
     <string name="wiim_no_wifi">Conecte este telefone à mesma rede Wi-Fi do dispositivo.</string>
     <string name="wiim_search_failed">Não foi possível pesquisar nesta rede. Desativar a VPN deste telefone pode ajudar.</string>
+    <string name="home_filter_playlists">Playlists</string>
 </resources>

@@ -214,4 +214,5 @@
     <string name="wiim_nothing_found">Tidak ada yang ditemukan. Pastikan perangkat menyala dan berada di jaringan Wi-Fi ini. VPN di ponsel ini, atau jaringan tamu yang memisahkan perangkat, dapat menyembunyikannya.</string>
     <string name="wiim_no_wifi">Hubungkan ponsel ini ke jaringan Wi-Fi yang sama dengan perangkat.</string>
     <string name="wiim_search_failed">Tidak dapat mencari di jaringan ini. Mematikan VPN di ponsel ini mungkin membantu.</string>
+    <string name="home_filter_playlists">Playlist</string>
 </resources>

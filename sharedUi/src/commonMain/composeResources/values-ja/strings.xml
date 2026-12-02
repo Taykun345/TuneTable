@@ -214,4 +214,5 @@
     <string name="wiim_nothing_found">見つかりません。デバイスの電源が入っていて、このWi-Fiネットワークにあるか確認してください。このスマートフォンのVPNや、デバイス同士を隔離するゲストネットワークが原因で見えないことがあります。</string>
     <string name="wiim_no_wifi">このスマートフォンをデバイスと同じWi-Fiネットワークに接続してください。</string>
     <string name="wiim_search_failed">このネットワークを検索できませんでした。このスマートフォンのVPNをオフにすると解決する場合があります。</string>
+    <string name="home_filter_playlists">プレイリスト</string>
 </resources>

@@ -214,4 +214,5 @@
     <string name="wiim_nothing_found">Nic nie znaleziono. Sprawdź, czy urządzenie jest włączone i w tej sieci Wi-Fi. VPN na tym telefonie lub sieć gościnna izolująca urządzenia może je ukrywać.</string>
     <string name="wiim_no_wifi">Połącz ten telefon z tą samą siecią Wi-Fi co urządzenie.</string>
     <string name="wiim_search_failed">Nie udało się przeszukać tej sieci. Wyłączenie VPN na tym telefonie może pomóc.</string>
+    <string name="home_filter_playlists">Playlisty</string>
 </resources>

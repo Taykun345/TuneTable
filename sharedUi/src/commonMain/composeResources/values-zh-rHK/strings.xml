@@ -214,4 +214,5 @@
     <string name="wiim_nothing_found">找不到裝置。請確認裝置已開機並在這個 Wi-Fi 網絡中。這部手機上的 VPN，或會隔離裝置的訪客網絡，可能令它無法被找到。</string>
     <string name="wiim_no_wifi">請將這部手機連接到與裝置相同的 Wi-Fi 網絡。</string>
     <string name="wiim_search_failed">無法搜尋這個網絡。關閉這部手機上的 VPN 或許有幫助。</string>
+    <string name="home_filter_playlists">播放清單</string>
 </resources>

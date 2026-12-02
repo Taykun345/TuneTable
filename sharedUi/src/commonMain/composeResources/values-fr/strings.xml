@@ -214,4 +214,5 @@
     <string name="wiim_nothing_found">Rien trouvé. Vérifiez que l’appareil est allumé et sur ce réseau Wi-Fi. Un VPN sur ce téléphone, ou un réseau invité qui isole les appareils, peut le masquer.</string>
     <string name="wiim_no_wifi">Connectez ce téléphone au même réseau Wi-Fi que l’appareil.</string>
     <string name="wiim_search_failed">Impossible de rechercher sur ce réseau. Désactiver le VPN de ce téléphone peut aider.</string>
+    <string name="home_filter_playlists">Playlists</string>
 </resources>
