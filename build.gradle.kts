@@ -41,8 +41,8 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["tunetableVersionCode"] = 11
-extra["tunetableVersionName"] = "1.0.10"
+extra["tunetableVersionCode"] = 12
+extra["tunetableVersionName"] = "1.0.11"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
