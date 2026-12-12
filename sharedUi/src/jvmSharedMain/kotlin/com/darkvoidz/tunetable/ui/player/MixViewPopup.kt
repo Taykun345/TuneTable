@@ -789,7 +789,7 @@ private const val PREVIEW_WAIT_MS = 2_500L
  * and not the player it is mounted in.
  */
 @Composable
-internal fun MixViewOverlay(hazeState: HazeState) {
+fun MixViewOverlay(hazeState: HazeState) {
     val blend by PlayerSettings.smartMixView.collectAsStateWithLifecycle()
     val preview by PlayerSettings.smartMixPreview.collectAsStateWithLifecycle()
     var held by remember { mutableStateOf<MixTransitionView?>(null) }

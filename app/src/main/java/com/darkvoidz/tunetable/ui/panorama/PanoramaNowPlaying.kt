@@ -293,6 +293,9 @@ fun PanoramaNowPlaying(model: PanoramaPlayerModel) {
         }
     }
     output.Overlays(model.isPlaying)
+    // The ⋯ menu's "automix overview" asks for this popup through MixViewRequest; the
+    // classic player mounts it itself, so Panorama has to as well.
+    com.darkvoidz.tunetable.ui.player.MixViewOverlay(hazeState = haze)
     val selectProvider = model.onSelectLyricsProvider
     if (choosingProvider && selectProvider != null) {
         com.darkvoidz.tunetable.ui.player.LyricsProviderSheet(
