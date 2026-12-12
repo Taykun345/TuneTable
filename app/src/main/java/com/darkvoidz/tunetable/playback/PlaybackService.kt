@@ -2213,6 +2213,7 @@ class PlaybackService : MediaLibraryService() {
                     transitionFilterB.parkEcho()
                 }
             },
+            restoreAnalysis = { item -> trackAnalyzer.restore(item.mediaId) },
             analysisRunningFor = { item -> trackAnalyzer.isAnalysing(item.mediaId) },
             // The standby is still the spare when this runs — it only becomes
             // the session player at the handoff — so the incoming track is

@@ -246,6 +246,11 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
      * against the seconds a real analysis takes — and against the alternative,
      * which is not having it at all.
      */
+    /** Loads [trackId]'s stored analysis, if it has one, without measuring anything. */
+    fun restore(trackId: String) {
+        if (trackId.isNotBlank()) restoreOnce(trackId)
+    }
+
     private fun restoreOnce(trackId: String) {
         if (results.containsKey(trackId)) return
         // The set doubles as the once-guard: add() is true only for the first
