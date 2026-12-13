@@ -1364,9 +1364,10 @@ class CrossfadeController(
      * [SET_ORDER_LEAD_MS] before its end, which is ahead of the next song's
      * resolve and of the blend being armed.
      *
-     * The later candidates are measured ahead of time only off mobile data;
-     * on mobile data only analyses already on hand are used, so this never
-     * spends data the listener did not expect.
+     * The later candidates are measured ahead of time off mobile data, and on
+     * it only when the listener allowed that in Settings; otherwise only
+     * analyses already on hand are used, so this never spends data the
+     * listener did not expect.
      */
     private fun orderSet(player: ExoPlayer, duration: Long) {
         val currentItem = player.currentMediaItem ?: return
@@ -1380,7 +1381,8 @@ class CrossfadeController(
         // The next song first, so measuring the others never delays the pair
         // that is going to be mixed either way.
         requestAnalysisAround(player, duration)
-        val measure = AppSettings.meteredConnection.value != true
+        val measure = AppSettings.meteredConnection.value != true ||
+            AppSettings.automixLookAheadOnMobileData.value
         candidates.drop(1).forEach { index ->
             val item = player.getMediaItemAt(index)
             if (measure) requestAnalysis(item, queuedDurationMs(item)) else restoreAnalysis(item)

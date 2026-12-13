@@ -1386,6 +1386,8 @@
     <string name="automix_art_transition_subtitle">Funde suavemente las portadas entre canciones durante AutoMix.</string>
     <string name="automix_mini_art_transition">Transición de portada en el minirreproductor</string>
     <string name="automix_mini_art_transition_subtitle">Muestra transiciones de portada en el minirreproductor durante AutoMix.</string>
+    <string name="automix_look_ahead_mobile">Analizar con antelación con datos móviles</string>
+    <string name="automix_look_ahead_mobile_subtitle">Permite que AutoMix analice las próximas canciones de reproducción automática con datos móviles para elegir la mejor para mezclar a continuación. Usa más datos.</string>
     <string name="show_best_part">Botón Mejor parte</string>
     <string name="show_best_part_subtitle">Un botón en la portada que salta a la parte de la canción que más se repite</string>
     <string name="replay_year_open">Abrir tu Replay %1$s</string>

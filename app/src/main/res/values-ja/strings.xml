@@ -1394,6 +1394,8 @@
     <string name="automix_art_transition_subtitle">AutoMix中に曲と曲の間でカバーアートを滑らかに切り替えます。</string>
     <string name="automix_mini_art_transition">ミニプレーヤーのアートトランジション</string>
     <string name="automix_mini_art_transition_subtitle">AutoMix中にミニプレーヤーでアートワークのトランジションを表示します。</string>
+    <string name="automix_look_ahead_mobile">モバイルデータでも先読み分析</string>
+    <string name="automix_look_ahead_mobile_subtitle">モバイルデータ通信中も AutoMix が次の自動再生曲を分析し、次にミックスするのに最適な曲を選びます。データ使用量が増えます。</string>
     <string name="show_best_part">ベストパートボタン</string>
     <string name="show_best_part_subtitle">曲の中で最もリピートされている部分にジャンプするアートワーク上のボタン</string>
     <string name="replay_year_open">%1$sのReplayを開く</string>

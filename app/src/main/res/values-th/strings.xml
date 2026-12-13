@@ -1399,6 +1399,8 @@
     <string name="automix_art_transition_subtitle">ผสานภาพปกระหว่างเพลงอย่างนุ่มนวลระหว่าง AutoMix</string>
     <string name="automix_mini_art_transition">การเปลี่ยนภาพปกในมินิเพลเยอร์</string>
     <string name="automix_mini_art_transition_subtitle">แสดงการเปลี่ยนภาพปกในมินิเพลเยอร์ระหว่าง AutoMix</string>
+    <string name="automix_look_ahead_mobile">วิเคราะห์ล่วงหน้าเมื่อใช้อินเทอร์เน็ตมือถือ</string>
+    <string name="automix_look_ahead_mobile_subtitle">ให้ AutoMix วิเคราะห์เพลงเล่นอัตโนมัติที่กำลังจะมาถึงเมื่อใช้อินเทอร์เน็ตมือถือ เพื่อเลือกเพลงที่เหมาะที่สุดสำหรับมิกซ์ถัดไป ใช้ข้อมูลมากขึ้น</string>
     <string name="show_best_part">ปุ่มท่อนที่ดีที่สุด</string>
     <string name="show_best_part_subtitle">ปุ่มบนภาพปกที่ข้ามไปยังท่อนของเพลงที่คนเปิดซ้ำมากที่สุด</string>
     <string name="replay_year_open">เปิด Replay %1$s ของคุณ</string>

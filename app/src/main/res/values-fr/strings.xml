@@ -1415,6 +1415,8 @@
     <string name="automix_art_transition_subtitle">Fond en douceur les pochettes entre les titres pendant AutoMix.</string>
     <string name="automix_mini_art_transition">Transition de pochette du mini-lecteur</string>
     <string name="automix_mini_art_transition_subtitle">Affiche les transitions de pochette dans le mini-lecteur pendant AutoMix.</string>
+    <string name="automix_look_ahead_mobile">Analyser à l’avance sur données mobiles</string>
+    <string name="automix_look_ahead_mobile_subtitle">Permet à AutoMix d’analyser les prochains titres de la lecture automatique sur données mobiles pour choisir le meilleur à enchaîner. Consomme plus de données.</string>
     <string name="show_best_part">Bouton Meilleur passage</string>
     <string name="show_best_part_subtitle">Un bouton sur la pochette qui saute au passage le plus réécouté du titre</string>
     <string name="replay_year_open">Ouvrir votre Replay %1$s</string>

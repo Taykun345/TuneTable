@@ -1454,6 +1454,8 @@
     <string name="automix_art_transition_subtitle">Płynnie przenika okładki między utworami podczas AutoMix.</string>
     <string name="automix_mini_art_transition">Przejście okładek w miniodtwarzaczu</string>
     <string name="automix_mini_art_transition_subtitle">Pokazuje przejścia okładek w miniodtwarzaczu podczas AutoMix.</string>
+    <string name="automix_look_ahead_mobile">Analizuj z wyprzedzeniem na danych komórkowych</string>
+    <string name="automix_look_ahead_mobile_subtitle">Pozwala AutoMix analizować nadchodzące utwory autoodtwarzania na danych komórkowych, aby wybrać najlepszy do następnego miksu. Zużywa więcej danych.</string>
     <string name="show_best_part">Przycisk Najlepszy fragment</string>
     <string name="show_best_part_subtitle">Przycisk na okładce, który przeskakuje do najczęściej odtwarzanego fragmentu utworu</string>
     <string name="replay_year_open">Otwórz swój Replay %1$s</string>

@@ -831,9 +831,11 @@ fun SettingsScreen(
             val automixTitle = stringResource(R.string.automix)
             val artTransitionTitle = stringResource(R.string.automix_art_transition)
             val miniArtTransitionTitle = stringResource(R.string.automix_mini_art_transition)
+            val lookAheadTitle = stringResource(R.string.automix_look_ahead_mobile)
             row(
                 automixTitle, "crossfade", "smart fade", "mix",
                 artTransitionTitle.takeIf { smartFade }, miniArtTransitionTitle.takeIf { smartFade },
+                lookAheadTitle.takeIf { smartFade }, "mobile data".takeIf { smartFade },
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
@@ -865,6 +867,16 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.automix_mini_art_transition_subtitle),
                             checked = artwork.miniPlayerTransition,
                             onCheckedChange = AppSettings::setAutoMixMiniPlayerTransition,
+                            enabled = !bitPerfectReady,
+                            titleMaxLines = 2,
+                            subtitleEndPadding = 12.dp,
+                        )
+                        val lookAhead by AppSettings.automixLookAheadOnMobileData.collectAsStateWithLifecycle()
+                        SettingsSubRow(
+                            title = lookAheadTitle,
+                            subtitle = stringResource(R.string.automix_look_ahead_mobile_subtitle),
+                            checked = lookAhead,
+                            onCheckedChange = AppSettings::setAutomixLookAheadOnMobileData,
                             enabled = !bitPerfectReady,
                             titleMaxLines = 2,
                             subtitleEndPadding = 12.dp,

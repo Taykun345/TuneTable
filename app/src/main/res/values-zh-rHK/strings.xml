@@ -1393,6 +1393,8 @@
     <string name="automix_art_transition_subtitle">AutoMix 期間在曲目之間平順轉換封面。</string>
     <string name="automix_mini_art_transition">迷你播放器封面轉場</string>
     <string name="automix_mini_art_transition_subtitle">AutoMix 期間在迷你播放器中顯示封面轉場。</string>
+    <string name="automix_look_ahead_mobile">使用流動數據預先分析</string>
+    <string name="automix_look_ahead_mobile_subtitle">讓 AutoMix 在使用流動數據時分析即將播放的自動播放歌曲，選出最適合接著混音的一首。會使用更多數據。</string>
     <string name="show_best_part">精彩片段按鈕</string>
     <string name="show_best_part_subtitle">封面上的按鈕，可跳到歌曲中最常被重播的部分</string>
     <string name="replay_year_open">開啟你的 %1$s 年度回顧</string>

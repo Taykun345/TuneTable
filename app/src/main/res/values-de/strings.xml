@@ -1414,6 +1414,8 @@
     <string name="automix_art_transition_subtitle">Blendet Cover während AutoMix sanft zwischen Titeln über.</string>
     <string name="automix_mini_art_transition">Cover-Übergang im Mini-Player</string>
     <string name="automix_mini_art_transition_subtitle">Zeigt Cover-Übergänge im Mini-Player während AutoMix.</string>
+    <string name="automix_look_ahead_mobile">Auch mit mobilen Daten vorausanalysieren</string>
+    <string name="automix_look_ahead_mobile_subtitle">Lässt AutoMix kommende Autoplay-Songs auch mit mobilen Daten analysieren, um den besten nächsten Mix zu wählen. Verbraucht mehr Daten.</string>
     <string name="show_best_part">Schaltfläche „Bester Teil“</string>
     <string name="show_best_part_subtitle">Eine Schaltfläche auf dem Cover, die zur meistwiederholten Stelle des Songs springt</string>
     <string name="replay_year_open">Dein Replay %1$s öffnen</string>

@@ -326,6 +326,9 @@ object AppSettings {
      * See [com.darkvoidz.tunetable.playback.smart.TransitionPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
+
+    /** Whether Automix's DJ set order may measure upcoming AutoPlay songs on mobile data. */
+    val automixLookAheadOnMobileData = MutableStateFlow(false)
     private val _autoMixArtwork = MutableStateFlow(AutoMixArtworkPreferences())
     val autoMixArtwork = _autoMixArtwork.asStateFlow()
     /** How the sleep timer ends playback: see [com.darkvoidz.tunetable.playback.SleepTimerEnding]. */
@@ -1177,6 +1180,7 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        automixLookAheadOnMobileData.value = prefs.getBoolean(KEY_AUTOMIX_LOOK_AHEAD_MOBILE, false)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
             miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
@@ -1538,6 +1542,11 @@ object AppSettings {
     fun setCrossfadeSeconds(value: Int) {
         crossfadeSeconds.value = value
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
+    }
+
+    fun setAutomixLookAheadOnMobileData(value: Boolean) {
+        automixLookAheadOnMobileData.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_LOOK_AHEAD_MOBILE, value).apply()
     }
 
     fun setSmartFadeEnabled(value: Boolean) {
@@ -2700,6 +2709,7 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_AUTOMIX_LOOK_AHEAD_MOBILE = "automix_look_ahead_mobile"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     /** The old on/off switch, read only to carry its choice over to [KEY_SLEEP_TIMER_ENDING]. */

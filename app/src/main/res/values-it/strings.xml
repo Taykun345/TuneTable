@@ -1353,6 +1353,8 @@
     <string name="automix_art_transition_subtitle">Sfuma le copertine tra i brani durante AutoMix.</string>
     <string name="automix_mini_art_transition">Transizione copertina nel mini player</string>
     <string name="automix_mini_art_transition_subtitle">Mostra le transizioni delle copertine nel mini player durante AutoMix.</string>
+    <string name="automix_look_ahead_mobile">Analizza in anticipo con i dati mobili</string>
+    <string name="automix_look_ahead_mobile_subtitle">Consente ad AutoMix di analizzare i prossimi brani della riproduzione automatica con i dati mobili per scegliere il migliore da mixare dopo. Usa più dati.</string>
     <string name="show_best_part">Pulsante Parte migliore</string>
     <string name="show_best_part_subtitle">Un pulsante sulla copertina che salta alla parte del brano più riascoltata</string>
     <string name="replay_year_open">Apri il tuo Replay %1$s</string>
