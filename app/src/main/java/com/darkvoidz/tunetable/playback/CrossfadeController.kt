@@ -10,6 +10,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.darkvoidz.tunetable.data.listentogether.ListenTogether
+import com.darkvoidz.tunetable.data.model.QueueTier
 import com.darkvoidz.tunetable.data.settings.AppSettings
 import com.darkvoidz.tunetable.data.settings.MixBlend
 import com.darkvoidz.tunetable.data.settings.MixDeck
@@ -1356,11 +1357,12 @@ class CrossfadeController(
 
     /**
      * DJ set order (see [SetOrder]): among the next few songs AutoPlay queued,
-     * brings the one that mixes best out of this song to the front.
+     * or of a shuffled album or playlist, brings the one that mixes best out
+     * of this song to the front.
      *
-     * Only AutoPlay's own songs move, and only among themselves: anything the
-     * listener queued or chose keeps its place, and nothing is added, so the
-     * radio's language and mood carry on unchanged. Decided once per song,
+     * Songs move only among their own kind: anything the listener queued keeps
+     * its place, an unshuffled album or playlist keeps its order, and nothing
+     * is added, so the radio's language and mood carry on unchanged. Decided once per song,
      * [SET_ORDER_LEAD_MS] before its end, which is ahead of the next song's
      * resolve and of the blend being armed.
      *
@@ -1375,8 +1377,15 @@ class CrossfadeController(
         if (player.shuffleModeEnabled || currentItem.isVideoOrigin) return
         val start = player.currentMediaItemIndex + 1
         if (player.nextMediaItemIndex != start) return
+        // AutoPlay's songs always; a shuffled album or playlist's too, since
+        // its order is random anyway. Each only among its own kind, and never
+        // past a song the listener queued themselves.
+        val tier = player.getMediaItemAt(start).queueTier
+        val movable = tier == QueueTier.AUTOPLAY ||
+            (tier == QueueTier.CONTEXT && QueueShuffle.enabled.value)
+        if (!movable) return
         val candidates = (start until minOf(player.mediaItemCount, start + SetOrder.LOOKAHEAD))
-            .takeWhile { player.getMediaItemAt(it).let { item -> item.fromAutoplay && !item.isVideoOrigin } }
+            .takeWhile { player.getMediaItemAt(it).let { item -> item.queueTier == tier && !item.isVideoOrigin } }
         if (candidates.size < 2) return
         // The next song first, so measuring the others never delays the pair
         // that is going to be mixed either way.
