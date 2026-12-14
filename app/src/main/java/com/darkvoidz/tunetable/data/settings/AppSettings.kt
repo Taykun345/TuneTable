@@ -732,8 +732,15 @@ object AppSettings {
      * before 2.0 — the record player, Vinyl sound, the ☕ button, the Home
      * record cards, the spin-down and the Now spinning card all stand down —
      * while each feature's own choice below is kept for when it comes back on.
+     *
+     * Off in Panorama too, whatever [turntableOnSetting] says: Panorama's
+     * player has no record to spin, so the mode stands down there and comes
+     * back with the TuneTable layout.
      */
     val turntableOn = MutableStateFlow(false)
+
+    /** Turntable mode as chosen on its page; [turntableOn] is what applies, after Panorama. */
+    val turntableOnSetting = MutableStateFlow(false)
 
     /** Turntable page: the player's cover as a record. Read [turntableMode], which also weighs [turntableOn]. */
     val turntableRecordSetting = MutableStateFlow(true)
@@ -761,7 +768,8 @@ object AppSettings {
 
     /** Works the features' on/off out again from Turntable mode and their own switches. */
     private fun refreshTurntable() {
-        val on = turntableOn.value
+        val on = turntableOnSetting.value && appLayout.value != AppLayout.PANORAMA
+        turntableOn.value = on
         turntableMode.value = on && turntableRecordSetting.value
         lofiButtonShown.value = on && turntableLofiButtonSetting.value
         recordRoomShown.value = on && turntableHomeCardsSetting.value
@@ -1309,7 +1317,7 @@ object AppSettings {
         // Turntable mode is new in this version. Anyone who already had the
         // record on the player keeps it, and with it everything else vinyl;
         // anyone who didn't starts with it off.
-        turntableOn.value = prefs.getBoolean(KEY_TURNTABLE_ON, prefs.getBoolean(KEY_TURNTABLE_MODE, false))
+        turntableOnSetting.value = prefs.getBoolean(KEY_TURNTABLE_ON, prefs.getBoolean(KEY_TURNTABLE_MODE, false))
         turntableRecordSetting.value = prefs.getBoolean(KEY_TURNTABLE_RECORD, true)
         turntableLofiButtonSetting.value = prefs.getBoolean(KEY_TURNTABLE_LOFI_BUTTON, true)
         turntableHomeCardsSetting.value = prefs.getBoolean(KEY_TURNTABLE_HOME_CARDS, true)
@@ -1764,6 +1772,9 @@ object AppSettings {
     fun setAppLayout(value: AppLayout) {
         appLayout.value = value
         prefs.edit().putString(KEY_APP_LAYOUT, value.name).apply()
+        // Turntable mode stands down in Panorama and comes back with TuneTable.
+        refreshTurntable()
+        VinylSettings.refresh()
     }
 
     fun setPanoramaTabBar(value: Boolean) {
@@ -2123,7 +2134,7 @@ object AppSettings {
     }
 
     fun setTurntableOn(value: Boolean) {
-        turntableOn.value = value
+        turntableOnSetting.value = value
         prefs.edit().putBoolean(KEY_TURNTABLE_ON, value).apply()
         refreshTurntable()
         // Vinyl sound is heard only in Turntable mode.
