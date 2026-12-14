@@ -1517,9 +1517,11 @@
     <string name="crate_empty">עדיין אין במה לחפור — משכו את דף הבית למטה כדי לרענן אותו.</string>
     <string name="crate_hint">החליקו למעלה לתקליט הבא, למטה לקודם</string>
     <string name="record_shelf">המדף שלך</string>
-    <string name="record_shelf_card">האלבומים שהכי שמעת</string>
-    <string name="shelf_empty">המדף מתמלא ככל שמאזינים — נגנו כמה אלבומים וחזרו לכאן.</string>
+    <string name="record_shelf_card">אלבומים ששמרת</string>
+    <string name="shelf_empty">שמרו אלבומים בספרייה והם ימלאו את המדף שלכם.</string>
     <string name="shelf_plays">הושמע %1$d פעמים</string>
+    <string name="recently_saved">נשמרו לאחרונה</string>
+    <string name="all_saved_albums">כל האלבומים השמורים</string>
     <string name="vinyl_sound">צליל ויניל</string>
     <string name="vinyl_sound_subtitle">פצפוץ וחמימות של תקליט, או Lo-fi: כל שיר מואט, עמום ועם הד רך</string>
     <string name="vinyl_sound_switch">שיישמע כמו תקליט</string>

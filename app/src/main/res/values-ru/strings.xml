@@ -1546,9 +1546,11 @@
     <string name="crate_empty">Пока нечего перебирать — потяните главную вниз, чтобы обновить её.</string>
     <string name="crate_hint">Смахните вверх для следующей пластинки, вниз — для предыдущей</string>
     <string name="record_shelf">Ваша полка</string>
-    <string name="record_shelf_card">Ваши самые прослушиваемые альбомы</string>
-    <string name="shelf_empty">Полка заполняется по мере прослушивания — включите несколько альбомов и возвращайтесь.</string>
+    <string name="record_shelf_card">Сохранённые вами альбомы</string>
+    <string name="shelf_empty">Сохраняйте альбомы в медиатеку, и они заполнят вашу полку.</string>
     <string name="shelf_plays">Прослушано раз: %1$d</string>
+    <string name="recently_saved">Недавно сохранённые</string>
+    <string name="all_saved_albums">Все сохранённые альбомы</string>
     <string name="vinyl_sound">Звук винила</string>
     <string name="vinyl_sound_subtitle">Треск и теплота пластинки или Lo-fi: любая песня замедленная, приглушённая и с мягким эхом</string>
     <string name="vinyl_sound_switch">Звук как у пластинки</string>

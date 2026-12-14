@@ -1481,9 +1481,11 @@
     <string name="crate_empty">還沒有可以翻的唱片——將首頁往下拉即可重新整理。</string>
     <string name="crate_hint">往上滑看下一張唱片，往下滑看上一張</string>
     <string name="record_shelf">你的唱片架</string>
-    <string name="record_shelf_card">你最常聽的專輯</string>
-    <string name="shelf_empty">唱片架會隨著你聽歌慢慢填滿——先播放幾張專輯再回來看看。</string>
+    <string name="record_shelf_card">你收藏的專輯</string>
+    <string name="shelf_empty">把專輯收藏到資料庫，就會出現在你的唱片架上。</string>
     <string name="shelf_plays">播放了 %1$d 次</string>
+    <string name="recently_saved">最近收藏</string>
+    <string name="all_saved_albums">所有收藏專輯</string>
     <string name="vinyl_sound">黑膠音效</string>
     <string name="vinyl_sound_subtitle">唱片的劈啪聲與溫暖音色，或 Lo-fi：任何歌曲都變得更慢、更悶，並帶有柔和回響</string>
     <string name="vinyl_sound_switch">讓它聽起來像唱片</string>

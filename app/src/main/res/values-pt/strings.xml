@@ -1517,9 +1517,11 @@
     <string name="crate_empty">Ainda não há nada para garimpar — puxe o Início para baixo para atualizar.</string>
     <string name="crate_hint">Deslize para cima para o próximo disco e para baixo para o anterior</string>
     <string name="record_shelf">Sua estante</string>
-    <string name="record_shelf_card">Seus álbuns mais ouvidos</string>
-    <string name="shelf_empty">Sua estante enche conforme você ouve — toque alguns álbuns e volte depois.</string>
+    <string name="record_shelf_card">Álbuns que você salvou</string>
+    <string name="shelf_empty">Salve álbuns na sua biblioteca e eles vão encher sua estante.</string>
     <string name="shelf_plays">Tocado %1$d vezes</string>
+    <string name="recently_saved">Salvos recentemente</string>
+    <string name="all_saved_albums">Todos os álbuns salvos</string>
     <string name="vinyl_sound">Som de vinil</string>
     <string name="vinyl_sound_subtitle">O chiado e o calor de um disco, ou Lo-fi: qualquer música desacelerada, abafada e com um eco suave</string>
     <string name="vinyl_sound_switch">Faça soar como um disco</string>

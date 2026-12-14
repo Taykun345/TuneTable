@@ -1342,9 +1342,11 @@
     <string name="crate_empty">아직 뒤져 볼 레코드가 없어요. 홈을 아래로 당겨 새로고침하세요.</string>
     <string name="crate_hint">위로 넘기면 다음 레코드, 아래로 넘기면 이전 레코드</string>
     <string name="record_shelf">내 선반</string>
-    <string name="record_shelf_card">가장 많이 들은 앨범</string>
-    <string name="shelf_empty">들을수록 선반이 채워져요. 앨범 몇 장을 재생하고 다시 와 보세요.</string>
+    <string name="record_shelf_card">저장한 앨범</string>
+    <string name="shelf_empty">보관함에 앨범을 저장하면 선반이 채워집니다.</string>
     <string name="shelf_plays">%1$d회 재생</string>
+    <string name="recently_saved">최근 저장됨</string>
+    <string name="all_saved_albums">저장한 모든 앨범</string>
     <string name="vinyl_sound">바이닐 사운드</string>
     <string name="vinyl_sound_subtitle">레코드의 지직거림과 따뜻함, 또는 Lo-fi: 어떤 노래든 느리고 먹먹하며 부드럽게 울리게</string>
     <string name="vinyl_sound_switch">레코드처럼 들리게</string>

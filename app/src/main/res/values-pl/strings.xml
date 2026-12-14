@@ -1557,9 +1557,11 @@
     <string name="crate_empty">Na razie nie ma czego przeglądać — przeciągnij stronę główną w dół, aby ją odświeżyć.</string>
     <string name="crate_hint">Przesuń w górę, aby zobaczyć następną płytę, w dół — poprzednią</string>
     <string name="record_shelf">Twoja półka</string>
-    <string name="record_shelf_card">Twoje najczęściej słuchane albumy</string>
-    <string name="shelf_empty">Półka zapełnia się, gdy słuchasz — odtwórz kilka albumów i wróć tutaj.</string>
+    <string name="record_shelf_card">Zapisane przez ciebie albumy</string>
+    <string name="shelf_empty">Zapisuj albumy w bibliotece, a wypełnią twoją półkę.</string>
     <string name="shelf_plays">Odtworzono %1$d razy</string>
+    <string name="recently_saved">Ostatnio zapisane</string>
+    <string name="all_saved_albums">Wszystkie zapisane albumy</string>
     <string name="vinyl_sound">Dźwięk winylu</string>
     <string name="vinyl_sound_subtitle">Trzaski i ciepło płyty albo Lo-fi: każdy utwór zwolniony, przytłumiony i z delikatnym echem</string>
     <string name="vinyl_sound_switch">Niech brzmi jak płyta</string>

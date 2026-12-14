@@ -1421,9 +1421,11 @@
     <string name="crate_empty">Chưa có gì để lục — kéo Trang chủ xuống để làm mới.</string>
     <string name="crate_hint">Vuốt lên để sang đĩa tiếp theo, vuốt xuống để về đĩa trước</string>
     <string name="record_shelf">Kệ của bạn</string>
-    <string name="record_shelf_card">Các album bạn nghe nhiều nhất</string>
-    <string name="shelf_empty">Kệ của bạn sẽ đầy dần khi bạn nghe — hãy phát vài album rồi quay lại.</string>
+    <string name="record_shelf_card">Album bạn đã lưu</string>
+    <string name="shelf_empty">Lưu album vào thư viện để lấp đầy kệ của bạn.</string>
     <string name="shelf_plays">Đã phát %1$d lần</string>
+    <string name="recently_saved">Đã lưu gần đây</string>
+    <string name="all_saved_albums">Tất cả album đã lưu</string>
     <string name="vinyl_sound">Âm thanh đĩa than</string>
     <string name="vinyl_sound_subtitle">Tiếng rè và sự ấm áp của đĩa than, hoặc Lo-fi: bài hát nào cũng được làm chậm, trầm đục và vang nhẹ</string>
     <string name="vinyl_sound_switch">Nghe như đĩa than</string>

@@ -1464,9 +1464,11 @@
     <string name="crate_empty">Henüz karıştıracak bir şey yok — yenilemek için Ana sayfayı aşağı çek.</string>
     <string name="crate_hint">Sonraki plak için yukarı, önceki için aşağı kaydır</string>
     <string name="record_shelf">Rafın</string>
-    <string name="record_shelf_card">En çok dinlediğin albümler</string>
-    <string name="shelf_empty">Rafın sen dinledikçe dolar — birkaç albüm çal ve tekrar gel.</string>
+    <string name="record_shelf_card">Kaydettiğin albümler</string>
+    <string name="shelf_empty">Albümleri kitaplığına kaydet, rafını doldursunlar.</string>
     <string name="shelf_plays">%1$d kez çalındı</string>
+    <string name="recently_saved">Son kaydedilenler</string>
+    <string name="all_saved_albums">Tüm kayıtlı albümler</string>
     <string name="vinyl_sound">Plak sesi</string>
     <string name="vinyl_sound_subtitle">Plağın cızırtısı ve sıcaklığı ya da Lo-fi: her şarkı yavaşlatılmış, boğuk ve hafif yankılı</string>
     <string name="vinyl_sound_switch">Plak gibi çalsın</string>

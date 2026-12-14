@@ -1482,9 +1482,11 @@
     <string name="crate_empty">まだ掘るものがありません。ホームを下に引いて更新してください。</string>
     <string name="crate_hint">上にスワイプで次のレコード、下にスワイプで前のレコード</string>
     <string name="record_shelf">あなたの棚</string>
-    <string name="record_shelf_card">よく聴くアルバム</string>
-    <string name="shelf_empty">聴くほど棚が埋まっていきます。いくつかアルバムを再生してからまた来てください。</string>
+    <string name="record_shelf_card">保存したアルバム</string>
+    <string name="shelf_empty">アルバムをライブラリに保存すると、棚に並びます。</string>
     <string name="shelf_plays">%1$d回再生</string>
+    <string name="recently_saved">最近保存したもの</string>
+    <string name="all_saved_albums">保存したすべてのアルバム</string>
     <string name="vinyl_sound">レコードサウンド</string>
     <string name="vinyl_sound_subtitle">レコードのノイズと温かみ、またはLo-fi：どの曲もスロー、こもった音、やわらかな残響に</string>
     <string name="vinyl_sound_switch">レコードのような音にする</string>

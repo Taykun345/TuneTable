@@ -1481,9 +1481,11 @@
     <string name="crate_empty">Belum ada yang bisa diubek — tarik Beranda ke bawah untuk memuat ulang.</string>
     <string name="crate_hint">Geser ke atas untuk piringan berikutnya, ke bawah untuk yang sebelumnya</string>
     <string name="record_shelf">Rakmu</string>
-    <string name="record_shelf_card">Album yang paling sering kamu dengar</string>
-    <string name="shelf_empty">Rakmu terisi seiring kamu mendengarkan — putar beberapa album lalu kembali lagi.</string>
+    <string name="record_shelf_card">Album yang kamu simpan</string>
+    <string name="shelf_empty">Simpan album ke koleksimu dan rakmu akan terisi.</string>
     <string name="shelf_plays">Diputar %1$d kali</string>
+    <string name="recently_saved">Baru disimpan</string>
+    <string name="all_saved_albums">Semua album tersimpan</string>
     <string name="vinyl_sound">Suara vinil</string>
     <string name="vinyl_sound_subtitle">Derak dan kehangatan piringan hitam, atau Lo-fi: lagu apa pun dipelankan, diredam, dan bergema lembut</string>
     <string name="vinyl_sound_switch">Buat terdengar seperti piringan hitam</string>

@@ -1451,9 +1451,11 @@
     <string name="crate_empty">Ancora niente da sfogliare: trascina la Home verso il basso per aggiornarla.</string>
     <string name="crate_hint">Scorri in su per il disco successivo, in giù per quello precedente</string>
     <string name="record_shelf">Il tuo scaffale</string>
-    <string name="record_shelf_card">I tuoi album più ascoltati</string>
-    <string name="shelf_empty">Il tuo scaffale si riempie mentre ascolti: riproduci qualche album e torna qui.</string>
+    <string name="record_shelf_card">Gli album che hai salvato</string>
+    <string name="shelf_empty">Salva album nella tua libreria e riempiranno il tuo scaffale.</string>
     <string name="shelf_plays">Riprodotto %1$d volte</string>
+    <string name="recently_saved">Salvati di recente</string>
+    <string name="all_saved_albums">Tutti gli album salvati</string>
     <string name="vinyl_sound">Suono vinile</string>
     <string name="vinyl_sound_subtitle">Il crepitio e il calore di un disco, oppure Lo-fi: qualsiasi brano rallentato, ovattato e con un\'eco morbida</string>
     <string name="vinyl_sound_switch">Fallo suonare come un disco</string>

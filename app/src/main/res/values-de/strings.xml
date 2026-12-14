@@ -1507,9 +1507,11 @@
     <string name="crate_empty">Noch nichts zum Stöbern – zieh die Startseite nach unten, um sie zu aktualisieren.</string>
     <string name="crate_hint">Nach oben wischen für die nächste Platte, nach unten für die vorherige</string>
     <string name="record_shelf">Dein Regal</string>
-    <string name="record_shelf_card">Deine meistgehörten Alben</string>
-    <string name="shelf_empty">Dein Regal füllt sich, während du hörst – spiel ein paar Alben und schau wieder vorbei.</string>
+    <string name="record_shelf_card">Deine gespeicherten Alben</string>
+    <string name="shelf_empty">Speichere Alben in deiner Mediathek, dann füllen sie dein Regal.</string>
     <string name="shelf_plays">%1$d-mal gespielt</string>
+    <string name="recently_saved">Zuletzt gespeichert</string>
+    <string name="all_saved_albums">Alle gespeicherten Alben</string>
     <string name="vinyl_sound">Vinyl-Sound</string>
     <string name="vinyl_sound_subtitle">Knistern und Wärme einer Schallplatte, oder Lo-fi: jeder Song verlangsamt, gedämpft und sanft hallend</string>
     <string name="vinyl_sound_switch">Klingt wie eine Schallplatte</string>

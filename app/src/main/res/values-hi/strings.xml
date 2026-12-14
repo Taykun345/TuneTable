@@ -1507,9 +1507,11 @@
     <string name="crate_empty">अभी खंगालने को कुछ नहीं है — होम को रीफ़्रेश करने के लिए नीचे खींचें।</string>
     <string name="crate_hint">अगले रिकॉर्ड के लिए ऊपर, पिछले के लिए नीचे स्वाइप करें</string>
     <string name="record_shelf">आपकी शेल्फ़</string>
-    <string name="record_shelf_card">आपके सबसे ज़्यादा सुने गए एल्बम</string>
-    <string name="shelf_empty">जैसे-जैसे आप सुनेंगे, आपकी शेल्फ़ भरती जाएगी — कुछ एल्बम चलाएँ और फिर वापस आएँ।</string>
+    <string name="record_shelf_card">आपके सेव किए एल्बम</string>
+    <string name="shelf_empty">अपनी लाइब्रेरी में एल्बम सेव करें, वे आपकी शेल्फ़ भर देंगे।</string>
     <string name="shelf_plays">%1$d बार चलाया गया</string>
+    <string name="recently_saved">हाल ही में सेव किए</string>
+    <string name="all_saved_albums">सभी सेव किए एल्बम</string>
     <string name="vinyl_sound">विनाइल साउंड</string>
     <string name="vinyl_sound_subtitle">रिकॉर्ड की चटक और गर्माहट, या Lo-fi: कोई भी गाना धीमा, दबा हुआ और हल्की गूँज के साथ</string>
     <string name="vinyl_sound_switch">इसे रिकॉर्ड जैसा बनाएँ</string>

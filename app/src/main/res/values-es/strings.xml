@@ -1484,9 +1484,11 @@
     <string name="crate_empty">Aún no hay nada que buscar: desliza Inicio hacia abajo para actualizarlo.</string>
     <string name="crate_hint">Desliza hacia arriba para el siguiente disco y hacia abajo para el anterior</string>
     <string name="record_shelf">Tu estantería</string>
-    <string name="record_shelf_card">Tus álbumes más escuchados</string>
-    <string name="shelf_empty">Tu estantería se llena mientras escuchas: pon unos cuantos álbumes y vuelve.</string>
+    <string name="record_shelf_card">Álbumes que guardaste</string>
+    <string name="shelf_empty">Guarda álbumes en tu biblioteca y llenarán tu estantería.</string>
     <string name="shelf_plays">Reproducido %1$d veces</string>
+    <string name="recently_saved">Guardados recientemente</string>
+    <string name="all_saved_albums">Todos los álbumes guardados</string>
     <string name="vinyl_sound">Sonido de vinilo</string>
     <string name="vinyl_sound_subtitle">El crujido y la calidez de un disco, o Lo-fi: cualquier canción ralentizada, apagada y con un eco suave</string>
     <string name="vinyl_sound_switch">Que suene como un disco</string>

@@ -1513,9 +1513,11 @@
     <string name="crate_empty">Rien à fouiller pour l\'instant — tirez l\'accueil vers le bas pour l\'actualiser.</string>
     <string name="crate_hint">Glissez vers le haut pour le disque suivant, vers le bas pour le précédent</string>
     <string name="record_shelf">Votre étagère</string>
-    <string name="record_shelf_card">Vos albums les plus écoutés</string>
-    <string name="shelf_empty">Votre étagère se remplit au fil de l\'écoute — écoutez quelques albums et revenez.</string>
+    <string name="record_shelf_card">Les albums que vous avez enregistrés</string>
+    <string name="shelf_empty">Enregistrez des albums dans votre bibliothèque pour remplir votre étagère.</string>
     <string name="shelf_plays">Écouté %1$d fois</string>
+    <string name="recently_saved">Enregistrés récemment</string>
+    <string name="all_saved_albums">Tous les albums enregistrés</string>
     <string name="vinyl_sound">Son vinyle</string>
     <string name="vinyl_sound_subtitle">Le craquement et la chaleur d\'un disque, ou Lo-fi : n\'importe quel morceau ralenti, feutré et doucement réverbéré</string>
     <string name="vinyl_sound_switch">Un son de disque vinyle</string>

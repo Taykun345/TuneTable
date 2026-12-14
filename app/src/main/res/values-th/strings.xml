@@ -1487,9 +1487,11 @@
     <string name="crate_empty">ยังไม่มีอะไรให้คุ้ย — ดึงหน้าแรกลงเพื่อรีเฟรช</string>
     <string name="crate_hint">ปัดขึ้นเพื่อดูแผ่นถัดไป ปัดลงเพื่อดูแผ่นก่อนหน้า</string>
     <string name="record_shelf">ชั้นวางของคุณ</string>
-    <string name="record_shelf_card">อัลบั้มที่คุณฟังบ่อยที่สุด</string>
-    <string name="shelf_empty">ชั้นวางจะเต็มขึ้นเรื่อย ๆ เมื่อคุณฟัง — เปิดสักสองสามอัลบั้มแล้วกลับมาใหม่</string>
+    <string name="record_shelf_card">อัลบั้มที่คุณบันทึกไว้</string>
+    <string name="shelf_empty">บันทึกอัลบั้มไว้ในคลังเพลง แล้วชั้นวางของคุณจะเต็ม</string>
     <string name="shelf_plays">เล่นแล้ว %1$d ครั้ง</string>
+    <string name="recently_saved">บันทึกล่าสุด</string>
+    <string name="all_saved_albums">อัลบั้มที่บันทึกทั้งหมด</string>
     <string name="vinyl_sound">เสียงแผ่นเสียง</string>
     <string name="vinyl_sound_subtitle">เสียงแตกและความอบอุ่นของแผ่นเสียง หรือ Lo-fi: เพลงไหนก็ช้าลง ทึบลง และมีเสียงก้องนุ่ม ๆ</string>
     <string name="vinyl_sound_switch">ให้เสียงเหมือนแผ่นเสียง</string>
