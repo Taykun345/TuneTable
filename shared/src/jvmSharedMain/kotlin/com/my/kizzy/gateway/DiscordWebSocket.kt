@@ -81,6 +81,12 @@ open class DiscordWebSocket(
     private val os: String = "Android",
     private val browser: String = "Discord Android",
     private val device: String = "Generic Android Device",
+    /**
+     * Called when Discord closes the connection because it no longer accepts
+     * [token] (close code 4004) — an OAuth key that has run out, typically, which
+     * the caller renews and reconnects with.
+     */
+    private val onAuthFailed: (() -> Unit)? = null,
 ) : CoroutineScope {
     private val logger = Logger.getLogger(DiscordWebSocket::class.java.name)
     private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
@@ -236,6 +242,7 @@ open class DiscordWebSocket(
                 logger.warning(
                     "Gateway closed with code: ${reason?.code}, reason: ${reason?.message}",
                 )
+                if (reason?.code == AUTHENTICATION_FAILED) onAuthFailed?.invoke()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
@@ -573,6 +580,9 @@ open class DiscordWebSocket(
     }
 
     companion object {
+        /** Discord's close code for a token it won't accept. */
+        private const val AUTHENTICATION_FAILED: Short = 4004
+
         private val INITIAL_RECONNECT_DELAY = 1.seconds
         private val MAX_RECONNECT_DELAY = 60.seconds
 

@@ -955,7 +955,15 @@ object AppSettings {
      * Only the mirror is here — the persisted copy is encrypted, because unlike
      * a scrobbler key this one is the account itself.
      */
+    /**
+     * The Authorization header value for the Discord account — "Bearer" and an
+     * OAuth key limited to showing presence — or "" when there is none. See
+     * DiscordOAuth.
+     */
     val discordToken = MutableStateFlow("")
+
+    /** The old token sign-in was dropped in 2.0, and the user hasn't authorized again yet. */
+    val discordReauthorize = MutableStateFlow(false)
 
     /**
      * Who the token belongs to, cached at login. Kept so the settings screen
@@ -1120,6 +1128,8 @@ object AppSettings {
         prefs = context.getSharedPreferences("tunetable_settings", Context.MODE_PRIVATE)
         customFontDir = java.io.File(context.filesDir, "fonts")
         this.authStore = authStore
+        // Before readAll(), which reads the Discord key out of it.
+        com.darkvoidz.tunetable.data.discord.DiscordOAuth.init(context)
         moveSecretsOutOfSettings()
         com.darkvoidz.tunetable.data.spotify.LocalPlaylistStore.init(context)
         com.darkvoidz.tunetable.data.OfflinePlaylists.init(
@@ -1389,7 +1399,20 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
-        discordToken.value = authStore.discordToken.orEmpty()
+        // Before 2.0 the app read the account's own login token out of Discord's
+        // web page. That token is dropped here, never used again, and the user
+        // is asked to authorize TuneTable the proper way instead.
+        if (authStore.discordToken != null) {
+            authStore.discordToken = null
+            prefs.edit()
+                .putBoolean(KEY_DISCORD_REAUTHORIZE, true)
+                .remove(KEY_DISCORD_USERNAME)
+                .remove(KEY_DISCORD_NAME)
+                .remove(KEY_DISCORD_AVATAR)
+                .apply()
+        }
+        discordReauthorize.value = prefs.getBoolean(KEY_DISCORD_REAUTHORIZE, false)
+        discordToken.value = com.darkvoidz.tunetable.data.discord.DiscordOAuth.storedAuthorization()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
         discordAvatar.value = prefs.getString(KEY_DISCORD_AVATAR, "").orEmpty()
@@ -2330,10 +2353,18 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, value).apply()
     }
 
-    /** Writes through to the encrypted store; pass "" to disconnect. */
+    /** The key DiscordOAuth holds, mirrored for the screens and the service; "" to disconnect. */
     fun setDiscordToken(value: String) {
         discordToken.value = value
-        authStore.discordToken = value.ifEmpty { null }
+        if (value.isNotEmpty() && discordReauthorize.value) {
+            discordReauthorize.value = false
+            prefs.edit().remove(KEY_DISCORD_REAUTHORIZE).apply()
+        }
+    }
+
+    fun dismissDiscordReauthorize() {
+        discordReauthorize.value = false
+        prefs.edit().remove(KEY_DISCORD_REAUTHORIZE).apply()
     }
 
     fun setDiscordAccount(username: String, name: String, avatar: String?) {
@@ -2596,7 +2627,7 @@ object AppSettings {
         return stored.split(",").filter { it.isNotBlank() }
     }
 
-    /** Forgets the account: token and cached profile. */
+    /** Forgets the account here: key and cached profile. DiscordOAuth.signOut also revokes it. */
     fun clearDiscordAccount() {
         setDiscordToken("")
         setDiscordAccount("", "", null)
@@ -2859,6 +2890,7 @@ object AppSettings {
     private const val KEY_SPOTIFY_SPDC_TOKEN = "spotify_spdc_token"
 
     private const val KEY_DISCORD_USERNAME = "discord_username"
+    private const val KEY_DISCORD_REAUTHORIZE = "discord_reauthorize"
     private const val KEY_DISCORD_NAME = "discord_name"
     private const val KEY_DISCORD_AVATAR = "discord_avatar"
     private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
