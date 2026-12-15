@@ -43,6 +43,9 @@ open class KizzyRPC(
     private val discordWebSocket = DiscordWebSocket(token, os, browser, device, onAuthFailed)
     private val discordApiClient = HttpClient()
 
+    /** Signed in with an OAuth key ("Bearer …") rather than an account's own token. */
+    private val oauth = token.startsWith("Bearer ")
+
     fun closeRPC() {
         discordWebSocket.close()
         discordApiClient.close()
@@ -136,11 +139,14 @@ open class KizzyRPC(
                     ),
                     buttons = buttons?.map { it.first },
                     metadata = Metadata(buttonUrls = buttons?.map { it.second }),
-                    applicationId = applicationId.takeIf { !buttons.isNullOrEmpty() },
+                    // An OAuth key may only set activity for its own application,
+                    // so it always names it; an account token only needs it for buttons.
+                    applicationId = applicationId.takeIf { oauth || !buttons.isNullOrEmpty() },
                     url = streamUrl,
                 ),
             ),
-            afk = true,
+            // An OAuth session marked away has its activity left off the profile.
+            afk = !oauth,
             since = since,
             status = status ?: "online",
         )

@@ -2,6 +2,8 @@ package com.my.kizzy.gateway
 
 import com.my.kizzy.gateway.entities.Heartbeat
 import com.my.kizzy.gateway.entities.Identify.Companion.toIdentifyPayload
+import com.my.kizzy.gateway.entities.OAuthIdentify
+import com.my.kizzy.gateway.entities.Properties
 import com.my.kizzy.gateway.entities.Payload
 import com.my.kizzy.gateway.entities.Ready
 import com.my.kizzy.gateway.entities.Resume
@@ -404,6 +406,16 @@ open class DiscordWebSocket(
 
     private suspend fun sendIdentify() {
         logger.info("Gateway: Sending $IDENTIFY")
+        if (isOAuth) {
+            send(
+                op = IDENTIFY,
+                d = OAuthIdentify(
+                    token = token,
+                    properties = Properties(os = os, browser = browser, device = device),
+                ),
+            )
+            return
+        }
         send(
             op = IDENTIFY,
             d = token.toIdentifyPayload(
@@ -413,6 +425,9 @@ open class DiscordWebSocket(
             ),
         )
     }
+
+    /** An OAuth key rather than an account's own token; see [OAuthIdentify]. */
+    private val isOAuth: Boolean get() = token.startsWith("Bearer ")
 
     private suspend fun sendResume() {
         logger.info("Gateway: Sending $RESUME")
