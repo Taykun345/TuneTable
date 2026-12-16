@@ -362,6 +362,4 @@ This project is licensed under the **GNU General Public License v3.0 (GPLv3)**, 
 
 TuneTable's [privacy policy](https://darkvoidz.github.io/TuneTable/privacy.html) and [terms of use](https://darkvoidz.github.io/TuneTable/terms.html) are on its [website](https://darkvoidz.github.io/TuneTable/).
 
-**Code signing policy:** free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Who builds and approves signed Windows releases is in the [code signing policy](https://darkvoidz.github.io/TuneTable/code-signing.html).
-
 </div>
