@@ -1,14 +1,24 @@
 package com.darkvoidz.tunetable.ui.screens
 
+import androidx.compose.material.icons.rounded.Adjust
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.HighQuality
 import com.darkvoidz.tunetable.data.listentogether.listenTogetherAvailable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import com.darkvoidz.tunetable.ui.theme.Accent
+import com.darkvoidz.tunetable.ui.theme.LocalPanorama
+import com.darkvoidz.tunetable.ui.theme.panoramaCorners
+import com.darkvoidz.tunetable.ui.theme.panoramaFeather
 import com.darkvoidz.tunetable.ui.components.AccentColourDialog
 import com.darkvoidz.tunetable.ui.theme.AccentStyle
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Dashboard
 import com.darkvoidz.tunetable.ui.icons.SfIcons
 import com.darkvoidz.tunetable.wear.WatchInstaller
 import android.content.Context
@@ -41,7 +51,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
@@ -69,6 +79,9 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.BlurOff
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LocalOffer
@@ -151,6 +164,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -172,6 +186,10 @@ import com.darkvoidz.tunetable.data.settings.BitPerfectMode
 import com.darkvoidz.tunetable.playback.AudioOutputStatus
 import com.darkvoidz.tunetable.playback.audio.bitperfect.BitPerfectOutput
 import com.darkvoidz.tunetable.data.settings.AutomixPerformanceMode
+import com.darkvoidz.tunetable.playback.SleepTimer
+import com.darkvoidz.tunetable.playback.SleepTimerEnding
+import com.darkvoidz.tunetable.data.settings.VinylSettings
+import com.darkvoidz.tunetable.ui.components.label
 import com.darkvoidz.tunetable.playback.smart.AutomixModels
 import com.darkvoidz.tunetable.R
 import com.darkvoidz.tunetable.data.sources.DeviceCodecs
@@ -179,6 +197,7 @@ import com.darkvoidz.tunetable.data.settings.AudioQuality
 import com.darkvoidz.tunetable.data.settings.DownloadQuality
 import com.darkvoidz.tunetable.data.settings.ThemeMode
 import com.darkvoidz.tunetable.data.settings.AppFont
+import com.darkvoidz.tunetable.data.settings.AppLayout
 import com.darkvoidz.tunetable.data.settings.PlayerTheme
 import com.darkvoidz.tunetable.data.stats.Backup
 import com.darkvoidz.tunetable.playback.AudioCache
@@ -205,6 +224,7 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     onAccountScrobbling: () -> Unit,
     onEqualizer: () -> Unit,
+    onVinylSound: () -> Unit = {},
     onOpenReplay: () -> Unit,
     /** Opens [DriveBackupScreen], under Backup and Restore. */
     onDriveBackup: () -> Unit,
@@ -246,7 +266,7 @@ fun SettingsScreen(
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
-    val sleepTimerFadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
+    val sleepTimerEnding by AppSettings.sleepTimerEnding.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
     // A property of the hardware, so it is read once rather than remembered
@@ -438,6 +458,8 @@ fun SettingsScreen(
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
     fun shows(category: SettingsCategory) = section == category || searching
+    // Turntable mode stands down in Panorama, so its page and card go with it.
+    val panoramaLayout = AppSettings.appLayout.collectAsStateWithLifecycle().value == AppLayout.PANORAMA
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -591,6 +613,8 @@ fun SettingsScreen(
             // The categories, each a page of its own — until there is a query,
             // when their rows answer here instead (below).
             if (!searching) {
+                // Not in Panorama, whose player has no record: Turntable mode stands down there.
+                if (!panoramaLayout) TurntableEntry(onOpen = { onOpenSection(SettingsCategory.TURNTABLE) })
                 SettingsCategoryList(onOpen = onOpenSection)
                 if (watchAvailable) {
                     SettingsGroup {
@@ -605,6 +629,14 @@ fun SettingsScreen(
         // does this minute cost"; these answer "what am I keeping, and when may
         // it be fetched" — and those two questions only make sense read
         // together, which is what puts them side by side here.
+        if (shows(SettingsCategory.TURNTABLE) && !panoramaLayout) {
+            TurntableSettings(
+                search = search,
+                onVinylSound = onVinylSound,
+                onSleepTimerEnding = { onOpenChoice(SettingsChoiceKind.SLEEP_TIMER_ENDING) },
+            )
+        }
+
         if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(search, header = stringResource(R.string.downloads)) {
             // Reads as part of Download quality above it, not as a setting
             // of its own — same treatment as Play animated cover over
@@ -802,9 +834,11 @@ fun SettingsScreen(
             val automixTitle = stringResource(R.string.automix)
             val artTransitionTitle = stringResource(R.string.automix_art_transition)
             val miniArtTransitionTitle = stringResource(R.string.automix_mini_art_transition)
+            val lookAheadTitle = stringResource(R.string.automix_look_ahead_mobile)
             row(
                 automixTitle, "crossfade", "smart fade", "mix",
                 artTransitionTitle.takeIf { smartFade }, miniArtTransitionTitle.takeIf { smartFade },
+                lookAheadTitle.takeIf { smartFade }, "mobile data".takeIf { smartFade },
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
@@ -836,6 +870,16 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.automix_mini_art_transition_subtitle),
                             checked = artwork.miniPlayerTransition,
                             onCheckedChange = AppSettings::setAutoMixMiniPlayerTransition,
+                            enabled = !bitPerfectReady,
+                            titleMaxLines = 2,
+                            subtitleEndPadding = 12.dp,
+                        )
+                        val lookAhead by AppSettings.automixLookAheadOnMobileData.collectAsStateWithLifecycle()
+                        SettingsSubRow(
+                            title = lookAheadTitle,
+                            subtitle = stringResource(R.string.automix_look_ahead_mobile_subtitle),
+                            checked = lookAhead,
+                            onCheckedChange = AppSettings::setAutomixLookAheadOnMobileData,
                             enabled = !bitPerfectReady,
                             titleMaxLines = 2,
                             subtitleEndPadding = 12.dp,
@@ -941,19 +985,15 @@ fun SettingsScreen(
                     )
                 }
             }
-            val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
-            row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
+            val sleepTimerEndingTitle = stringResource(R.string.sleep_timer_ending)
+            row(sleepTimerEndingTitle, "sleep", "timer", "fade", "spin") {
                 SettingsRow(
                     icon = SfIcons.SleepTimer,
-                    title = sleepTimerFadeOutTitle,
-                    subtitle = stringResource(R.string.sleep_timer_fade_out_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = sleepTimerFadeOut,
-                            onCheckedChange = AppSettings::setSleepTimerFadeOut,
-                        )
-                    },
-                    onClick = { AppSettings.setSleepTimerFadeOut(!sleepTimerFadeOut) },
+                    title = sleepTimerEndingTitle,
+                    subtitle = stringResource(R.string.sleep_timer_ending_subtitle),
+                    // What the timer will actually do: a spin-down outside Turntable mode fades.
+                    value = stringResource(sleepTimerEnding.let { SleepTimer.ending() }.label),
+                    onClick = { onOpenChoice(SettingsChoiceKind.SLEEP_TIMER_ENDING) },
                 )
             }
             val spatialAudioTitle = stringResource(R.string.spatial_audio)
@@ -1093,6 +1133,90 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            val appLayout by AppSettings.appLayout.collectAsStateWithLifecycle()
+            val panorama = appLayout == AppLayout.PANORAMA
+            val layoutTitle = stringResource(R.string.app_layout)
+            row(layoutTitle, "layout", "panorama", "zune", "metro", "tunetable") {
+                SettingsRow(icon = Icons.Rounded.Dashboard, title = layoutTitle, subtitle = stringResource(R.string.app_layout_subtitle))
+                SegmentedControl(
+                    options = listOf("TuneTable", "Panorama"),
+                    selectedIndex = AppLayout.entries.indexOf(appLayout),
+                    onSelect = { AppSettings.setAppLayout(AppLayout.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            if (panorama) {
+                val aroundTitle = stringResource(R.string.panorama_getting_around)
+                row(aroundTitle, "swipe", "tab bar", "navigation", "panorama") {
+                    val tabBar by AppSettings.panoramaTabBar.collectAsStateWithLifecycle()
+                    SettingsRow(icon = Icons.Rounded.SwapHoriz, title = aroundTitle, subtitle = stringResource(R.string.panorama_getting_around_subtitle))
+                    SegmentedControl(
+                        options = listOf(stringResource(R.string.panorama_swipe_words), stringResource(R.string.panorama_tab_bar)),
+                        selectedIndex = if (tabBar) 1 else 0,
+                        onSelect = { AppSettings.setPanoramaTabBar(it == 1) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                val coloursTitle = stringResource(R.string.panorama_colours)
+                row(coloursTitle, "colours", "colors", "cover", "panorama") {
+                    val songColours by AppSettings.panoramaSongColours.collectAsStateWithLifecycle()
+                    SettingsRow(icon = Icons.Rounded.Palette, title = coloursTitle, subtitle = stringResource(R.string.panorama_colours_subtitle))
+                    SegmentedControl(
+                        options = listOf(stringResource(R.string.panorama_colours_song), stringResource(R.string.panorama_colours_accent)),
+                        selectedIndex = if (songColours) 0 else 1,
+                        onSelect = { AppSettings.setPanoramaSongColours(it == 0) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+                val coverBehindTitle = stringResource(R.string.panorama_cover_behind)
+                row(coverBehindTitle, "cover", "photo", "background", "panorama") {
+                    val on by AppSettings.panoramaCoverBehind.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Wallpaper,
+                        title = coverBehindTitle,
+                        subtitle = stringResource(R.string.panorama_cover_behind_subtitle),
+                        trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setPanoramaCoverBehind) },
+                        onClick = { AppSettings.setPanoramaCoverBehind(!on) },
+                    )
+                }
+                // Part of the row above, and only while there is a clip to play:
+                // it takes its clips from Animated cover art.
+                val coverBehindOn by AppSettings.panoramaCoverBehind.collectAsStateWithLifecycle()
+                if (coverBehindOn && animatedCanvas) {
+                    val coverBehindAnimatedTitle = stringResource(R.string.panorama_cover_behind_animated)
+                    row(coverBehindAnimatedTitle, "animated", "canvas", "video", "cover", "panorama", divided = false) {
+                        val on by AppSettings.panoramaCoverBehindAnimated.collectAsStateWithLifecycle()
+                        SettingsSubRow(
+                            title = coverBehindAnimatedTitle,
+                            subtitle = stringResource(R.string.panorama_cover_behind_animated_subtitle),
+                            checked = on,
+                            onCheckedChange = AppSettings::setPanoramaCoverBehindAnimated,
+                        )
+                    }
+                }
+                val driftTitleTitle = stringResource(R.string.panorama_drifting_title)
+                row(driftTitleTitle, "drift", "title", "home", "panorama") {
+                    val on by AppSettings.panoramaDriftingTitle.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.TextFields,
+                        title = driftTitleTitle,
+                        subtitle = stringResource(R.string.panorama_drifting_title_subtitle),
+                        trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setPanoramaDriftingTitle) },
+                        onClick = { AppSettings.setPanoramaDriftingTitle(!on) },
+                    )
+                }
+                val idleScreenTitle = stringResource(R.string.panorama_idle_screen)
+                row(idleScreenTitle, "idle", "screen saver", "clock", "panorama") {
+                    val on by AppSettings.panoramaIdleScreen.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Bedtime,
+                        title = idleScreenTitle,
+                        subtitle = stringResource(R.string.panorama_idle_screen_subtitle),
+                        trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setPanoramaIdleScreen) },
+                        onClick = { AppSettings.setPanoramaIdleScreen(!on) },
+                    )
+                }
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
@@ -1124,8 +1248,12 @@ fun SettingsScreen(
                 if (showAccent) AccentColourDialog(onDismiss = { showAccent = false })
             }
             val styleTitle = stringResource(R.string.accent_style)
-            row(styleTitle, "style", "glow", "duotone", "neon", "deep", "subtle", "tint") {
+            if (!panorama) row(styleTitle, "style", "glow", "duotone", "neon", "deep", "subtle", "tint") {
                 val accentStyle by AppSettings.accentStyle.collectAsStateWithLifecycle()
+                val accentMode by AppSettings.accentMode.collectAsStateWithLifecycle()
+                // With no accent there is nothing for a Style to colour.
+                // Panorama colours itself; the styles are the TuneTable layout's.
+                if (accentMode != com.darkvoidz.tunetable.data.settings.AccentMode.NONE && !panorama) {
                 SettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
                     title = styleTitle,
@@ -1138,15 +1266,64 @@ fun SettingsScreen(
                     label = { it.localizedLabel() },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 ) { AppStylePreview(it) }
+                }
             }
             val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
+            row(fontTitle, "typeface", "sf pro", "legacy", "custom", "ttf", "otf") {
                 SettingsRow(
                     icon = SfIcons.Font,
                     title = fontTitle,
-                    subtitle = appFont.description(),
+                    subtitle = appFont.description(panorama),
                     value = appFont.localizedLabel(),
                     onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
+                )
+            }
+            val tabLabelsTitle = stringResource(R.string.tab_labels)
+            if (!panorama) row(tabLabelsTitle, "tab", "tabs", "labels", "names", "tab bar", "navigation") {
+                val tabLabels by AppSettings.tabLabels.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.TextFields,
+                    title = tabLabelsTitle,
+                    subtitle = stringResource(R.string.tab_labels_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = tabLabels,
+                            onCheckedChange = AppSettings::setTabLabels,
+                        )
+                    },
+                    onClick = { AppSettings.setTabLabels(!tabLabels) },
+                )
+            }
+            val wideTabBarTitle = stringResource(R.string.wide_tab_bar)
+            if (!panorama) row(wideTabBarTitle, "tab", "tabs", "tab bar", "wide", "width", "mini player", "navigation") {
+                val wideTabBar by AppSettings.wideTabBar.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.SwapHoriz,
+                    title = wideTabBarTitle,
+                    subtitle = stringResource(R.string.wide_tab_bar_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = wideTabBar,
+                            onCheckedChange = AppSettings::setWideTabBar,
+                        )
+                    },
+                    onClick = { AppSettings.setWideTabBar(!wideTabBar) },
+                )
+            }
+            val reduceBlurTitle = stringResource(R.string.reduce_blur)
+            if (!panorama) row(reduceBlurTitle, "blur", "frost", "glass", "transparency", "performance", "battery", "slow") {
+                val reduceBlur by AppSettings.reduceBlur.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.BlurOff,
+                    title = reduceBlurTitle,
+                    subtitle = stringResource(R.string.reduce_blur_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = reduceBlur,
+                            onCheckedChange = AppSettings::setReduceBlur,
+                        )
+                    },
+                    onClick = { AppSettings.setReduceBlur(!reduceBlur) },
                 )
             }
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
@@ -1165,7 +1342,7 @@ fun SettingsScreen(
                 )
             }
             val disableBlendEffectsTitle = stringResource(R.string.disable_blend_effects)
-            row(disableBlendEffectsTitle, "blend", "blending", "colour", "color", "tint", "player", "menu") {
+            if (!panorama) row(disableBlendEffectsTitle, "blend", "blending", "colour", "color", "tint", "player", "menu") {
                 SettingsRow(
                     icon = SfIcons.Gradient,
                     title = disableBlendEffectsTitle,
@@ -1185,7 +1362,7 @@ fun SettingsScreen(
             // honour it — see [fullBleedArtworkAvailable].
             if (fullBleedArtworkAvailable(windowWidth)) {
                 val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
-                row(fullScreenCoverArtTitle, "artwork", "player") {
+                if (!panorama) row(fullScreenCoverArtTitle, "artwork", "player") {
                     SettingsRow(
                         icon = SfIcons.Fullscreen,
                         title = fullScreenCoverArtTitle,
@@ -1200,11 +1377,12 @@ fun SettingsScreen(
                     )
                 }
             }
+            // Not in Panorama, whose release pages have their own header.
             // Listed at every width: the page itself keeps the framed sleeve
             // wherever a square the window's width wouldn't fit — see
             // [ReleaseHeader].
             val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
-            row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
+            if (!panorama) row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "cover") {
                 SettingsRow(
                     icon = SfIcons.Fullscreen,
                     title = fullScreenDetailCoverTitle,
@@ -1234,7 +1412,7 @@ fun SettingsScreen(
                 )
             }
             val playerThemeTitle = stringResource(R.string.player_theme)
-            row(playerThemeTitle, "background", "player", "style", "simple", "blur", "glow", "neon", "deep", "duotone") {
+            if (!panorama) row(playerThemeTitle, "background", "player", "style", "simple", "blur", "glow", "neon", "deep", "duotone") {
                 SettingsRow(
                     icon = SfIcons.Gradient,
                     title = playerThemeTitle,
@@ -1913,6 +2091,10 @@ fun SettingsScreen(
                 withLink(LinkAnnotation.Url("https://github.com/darkvoidz/TuneTable", linkStyles)) {
                     append("GitHub")
                 }
+                append(" · ")
+                withLink(LinkAnnotation.Url("https://discord.gg/jUdjmTB2G", linkStyles)) {
+                    append("Discord")
+                }
                 // The original app and its author, credited as the GPL asks of a
                 // modified version, and the AI help this one was made with.
                 append("\nBased on ")
@@ -2239,17 +2421,31 @@ private fun AppFont.localizedLabel(): String = stringResource(
         AppFont.DEFAULT -> R.string.font_default
         AppFont.LEGACY -> R.string.font_legacy
         AppFont.SYSTEM -> R.string.font_system
+        AppFont.CUSTOM -> R.string.font_custom
     },
 )
 
-/** The typeface each [AppFont] sets, named under its label. */
+/** The typeface each [AppFont] sets, named under its label; Panorama's default is Outfit. */
 @Composable
-private fun AppFont.description(): String = stringResource(
-    when (this) {
-        AppFont.DEFAULT -> R.string.font_default_subtitle
-        AppFont.LEGACY -> R.string.font_legacy_subtitle
-        AppFont.SYSTEM -> R.string.font_system_subtitle
-    },
+private fun AppFont.description(panorama: Boolean = false): String {
+    if (this == AppFont.CUSTOM) {
+        val name by AppSettings.customFontName.collectAsStateWithLifecycle()
+        return name?.takeIf { it.isNotBlank() && AppSettings.customFontFile() != null }
+            ?: stringResource(R.string.font_custom_subtitle)
+    }
+    return stringResource(
+        when (this) {
+            AppFont.DEFAULT -> if (panorama) R.string.font_default_panorama_subtitle else R.string.font_default_subtitle
+            AppFont.LEGACY -> R.string.font_legacy_subtitle
+            else -> R.string.font_system_subtitle
+        },
+    )
+}
+
+/** What the font picker offers: font files, and the generic type many file apps give them. */
+private val FONT_MIME_TYPES = arrayOf(
+    "font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt",
+    "application/vnd.ms-opentype", "application/octet-stream",
 )
 
 @Composable
@@ -2308,7 +2504,7 @@ internal fun AccountCard(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (grouped) {
+                if (grouped || LocalPanorama.current.on) {
                     Modifier
                 } else {
                     Modifier
@@ -2580,6 +2776,8 @@ private inline fun SearchableSettingsGroup(
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    /** A page's second card on: its header names a part of the page, not the page, so it stays. */
+    keepHeader: Boolean = false,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
     val scope = SettingsGroupScope(search, header)
@@ -2588,7 +2786,7 @@ private inline fun SearchableSettingsGroup(
     // A category's page is titled by its large heading; the header over its
     // first card would only say the same word again. The card takes the
     // header's place, straight under the heading, as on Account's page.
-    val inPageHeader = header != null && search.inPage
+    val inPageHeader = header != null && search.inPage && !keepHeader
     SettingsGroup(
         header = header.takeUnless { inPageHeader },
         footer = footer,
@@ -2615,9 +2813,18 @@ private inline fun SearchableSettingsGroup(
  */
 @Composable
 internal fun SettingsPageTitle(text: String) {
+    val panorama = LocalPanorama.current.on
+    // Panorama names the page itself, up top, as it names every page.
+    if (panorama) return
     Text(
-        text = text,
-        style = MaterialTheme.typography.displayLarge,
+        text = if (panorama) text.lowercase() else text,
+        style = if (panorama) {
+            MaterialTheme.typography.displayLarge.copy(fontSize = 52.sp, lineHeight = 58.sp, fontWeight = FontWeight.W200)
+        } else {
+            MaterialTheme.typography.displayLarge
+        },
+        maxLines = if (panorama) 1 else Int.MAX_VALUE,
+        softWrap = !panorama,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
     )
@@ -2635,6 +2842,10 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
+    if (LocalPanorama.current.on) {
+        PanoramaSettingsGroup(header, footer, topSpacing, content)
+        return
+    }
     if (header != null) {
         // A small dot of the accent's run beside the section's name, in bold.
         Row(
@@ -2691,6 +2902,54 @@ internal fun SettingsGroup(
     }
 }
 
+/**
+ * Panorama's group: no card, the section's name in thin lowercase words over
+ * plain rows, sliding in with the rest of the page.
+ */
+@Composable
+private fun PanoramaSettingsGroup(
+    header: String?,
+    footer: String?,
+    topSpacing: Dp,
+    content: @Composable () -> Unit,
+) {
+    if (header != null) {
+        Text(
+            text = header.lowercase(),
+            fontSize = 26.sp,
+            fontWeight = FontWeight.W300,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 28.dp, bottom = 2.dp)
+                .panoramaFeather(),
+        )
+    } else {
+        Spacer(Modifier.height(topSpacing))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET - ROW_INSET + 4.dp)
+            .panoramaFeather(),
+    ) {
+        content()
+    }
+    if (footer != null) {
+        Text(
+            text = footer,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET + 4.dp, top = 4.dp),
+        )
+    }
+}
+
+/** A settings row glyph's colour: white on its badge, or the plain ink in Panorama. */
+@Composable
+@ReadOnlyComposable
+internal fun settingsGlyphTint(): Color =
+    if (LocalPanorama.current.on) MaterialTheme.colorScheme.onBackground else Accent.TileGlyph
+
 /** A row's secondary text — subtitles and values — on an accent-washed card. */
 @Composable
 @ReadOnlyComposable
@@ -2705,6 +2964,11 @@ internal val ICON_GLYPH = 21.dp
 /** The round coral-to-purple badge a settings row's icon sits on. */
 @Composable
 internal fun SettingsIconTile(content: @Composable () -> Unit) {
+    if (LocalPanorama.current.on) {
+        // Panorama: the glyph alone, thin and plain, where the badge was.
+        Box(Modifier.size(ICON_TILE), contentAlignment = Alignment.Center) { content() }
+        return
+    }
     Box(
         modifier = Modifier
             .size(ICON_TILE)
@@ -2719,6 +2983,7 @@ internal fun SettingsIconTile(content: @Composable () -> Unit) {
 
 @Composable
 internal fun RowDivider() {
+    if (LocalPanorama.current.on) return
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET),
         thickness = 0.5.dp,
@@ -2793,7 +3058,7 @@ internal fun SettingsRow(
                 Icon(
                     painter = iconPainter,
                     contentDescription = null,
-                    tint = Accent.TileGlyph,
+                    tint = settingsGlyphTint(),
                     modifier = Modifier.size(ICON_GLYPH),
                 )
             }
@@ -2802,7 +3067,7 @@ internal fun SettingsRow(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Accent.TileGlyph,
+                    tint = settingsGlyphTint(),
                     modifier = Modifier.size(ICON_GLYPH),
                 )
             }
@@ -2933,7 +3198,7 @@ internal fun Badge(text: String) {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(panoramaCorners(5.dp))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
@@ -2973,7 +3238,7 @@ internal fun SliderRow(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Accent.TileGlyph,
+                    tint = settingsGlyphTint(),
                     modifier = Modifier.size(ICON_GLYPH),
                 )
             }
@@ -3066,6 +3331,8 @@ internal fun SegmentedControl(
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
+    /** Everything vinyl, behind one switch — see [AppSettings.turntableOn]. */
+    TURNTABLE(R.string.turntable),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
@@ -3080,6 +3347,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
+            TURNTABLE -> Icons.Rounded.Album
             DOWNLOADS -> SfIcons.Download
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
@@ -3101,6 +3369,7 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
     DOWNLOAD_QUALITY(R.string.download_quality),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
+    SLEEP_TIMER_ENDING(R.string.sleep_timer_ending),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
 }
@@ -3109,7 +3378,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     SettingsGroup {
-        SettingsCategory.entries.forEachIndexed { index, category ->
+        // Turntable has a card of its own above these: see [TurntableEntry].
+        SettingsCategory.entries.filter { it != SettingsCategory.TURNTABLE }.forEachIndexed { index, category ->
             if (index > 0) RowDivider()
             SettingsRow(
                 icon = category.icon,
@@ -3247,6 +3517,30 @@ fun SettingsChoicePage(
                 }
             }
 
+            SettingsChoiceKind.SLEEP_TIMER_ENDING -> {
+                val selected by AppSettings.sleepTimerEnding.collectAsStateWithLifecycle()
+                val turntableOn by AppSettings.turntableOn.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    // The spin-down is offered only in Turntable mode.
+                    options = remember(turntableOn) { SleepTimer.endingsOffered() },
+                    selected = remember(selected, turntableOn) { SleepTimer.ending() },
+                    label = { stringResource(it.label) },
+                    detail = {
+                        stringResource(
+                            when (it) {
+                                SleepTimerEnding.FADE -> R.string.sleep_timer_ending_fade_detail
+                                SleepTimerEnding.SPIN -> R.string.sleep_timer_ending_spin_detail
+                                SleepTimerEnding.STOP -> R.string.sleep_timer_ending_stop_detail
+                            },
+                        )
+                    },
+                    footer = stringResource(R.string.sleep_timer_ending_subtitle),
+                ) { ending ->
+                    AppSettings.setSleepTimerEnding(ending)
+                    onChosen()
+                }
+            }
+
             SettingsChoiceKind.BIT_PERFECT -> {
                 val selected by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
                 ChoiceGroup(
@@ -3266,15 +3560,40 @@ fun SettingsChoicePage(
 
             SettingsChoiceKind.FONT -> {
                 val selected by AppSettings.appFont.collectAsStateWithLifecycle()
+                val layout by AppSettings.appLayout.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                val failed = stringResource(R.string.font_custom_failed)
+                // Custom: a .ttf or .otf from the phone, copied into the app. Only
+                // switched to once it has been read as a font.
+                val fontPicker = rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri == null) return@rememberLauncherForActivityResult
+                    val name = runCatching {
+                        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    }.getOrNull()
+                    if (AppSettings.importCustomFont(context, uri, name)) {
+                        onChosen()
+                    } else {
+                        android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+                // Legacy is the TuneTable layout's old Inter scale; Panorama has no use for it.
+                val panoramaLayout = layout == AppLayout.PANORAMA
                 ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
+                    options = AppFont.entries.filter { !(panoramaLayout && it == AppFont.LEGACY) },
+                    selected = if (panoramaLayout && selected == AppFont.LEGACY) AppFont.DEFAULT else selected,
                     label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
+                    detail = { it.description(panoramaLayout) },
+                    footer = stringResource(if (panoramaLayout) R.string.font_footer_panorama else R.string.font_footer),
                 ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
+                    if (font == AppFont.CUSTOM) {
+                        fontPicker.launch(FONT_MIME_TYPES)
+                    } else {
+                        AppSettings.setAppFont(font)
+                        onChosen()
+                    }
                 }
             }
         }
@@ -3304,7 +3623,7 @@ internal fun <T> ChoiceGroup(
     // [SettingsPageTitle], whose own bottom padding is all the room it needs.
     SettingsGroup(header = header, footer = footer, topSpacing = 0.dp) {
         options.forEachIndexed { index, option ->
-            if (index > 0) {
+            if (index > 0 && !LocalPanorama.current.on) {
                 HorizontalDivider(
                     modifier = Modifier.padding(start = ROW_INSET),
                     thickness = 0.5.dp,
@@ -3362,3 +3681,117 @@ private fun AccentStyle.localizedLabel(): String = stringResource(
         AccentStyle.NEON -> R.string.accent_style_neon
     },
 )
+
+/**
+ * Turntable's card on the main page, above the categories: its own card
+ * because it is the one switch the rest of the vinyl features hang off, and
+ * it says whether that switch is on.
+ */
+@Composable
+private fun TurntableEntry(onOpen: () -> Unit) {
+    val on by AppSettings.turntableOn.collectAsStateWithLifecycle()
+    SettingsGroup {
+        SettingsRow(
+            icon = Icons.Rounded.Album,
+            title = stringResource(R.string.turntable),
+            value = stringResource(if (on) R.string.turntable_on else R.string.turntable_off),
+            onClick = onOpen,
+        )
+    }
+}
+
+/**
+ * The Turntable page: Turntable mode, and under it a switch or a page for
+ * each vinyl feature. With the mode off only the switch shows, and a line
+ * saying the rest is kept for when it comes back on.
+ */
+@Composable
+private fun TurntableSettings(
+    search: SettingsSearch,
+    onVinylSound: () -> Unit,
+    onSleepTimerEnding: () -> Unit,
+) {
+    val on by AppSettings.turntableOn.collectAsStateWithLifecycle()
+    val record by AppSettings.turntableRecordSetting.collectAsStateWithLifecycle()
+    val lofiButton by AppSettings.turntableLofiButtonSetting.collectAsStateWithLifecycle()
+    val homeCards by AppSettings.turntableHomeCardsSetting.collectAsStateWithLifecycle()
+    val preset by VinylSettings.preset.collectAsStateWithLifecycle()
+    val ending by AppSettings.sleepTimerEnding.collectAsStateWithLifecycle()
+
+    SearchableSettingsGroup(
+        search,
+        header = stringResource(R.string.turntable),
+        footer = stringResource(R.string.turntable_off_footer).takeUnless { on },
+    ) {
+        val title = stringResource(R.string.turntable_mode)
+        row(title, "vinyl", "record", "turntable") {
+            SettingsRow(
+                icon = Icons.Rounded.Album,
+                title = title,
+                subtitle = stringResource(R.string.turntable_mode_master_subtitle),
+                trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setTurntableOn) },
+                onClick = { AppSettings.setTurntableOn(!on) },
+            )
+        }
+    }
+    if (!on) return
+
+    SearchableSettingsGroup(search, header = stringResource(R.string.turntable_player_group), keepHeader = true) {
+        val recordTitle = stringResource(R.string.turntable_record_on_player)
+        row(recordTitle, "turntable", "record", "tonearm", "player") {
+            SettingsRow(
+                icon = Icons.Rounded.Adjust,
+                title = recordTitle,
+                subtitle = stringResource(R.string.turntable_mode_subtitle),
+                trailing = { IosSwitch(checked = record, onCheckedChange = AppSettings::setTurntableRecord) },
+                onClick = { AppSettings.setTurntableRecord(!record) },
+            )
+        }
+        val lofiTitle = stringResource(R.string.turntable_lofi_button)
+        row(lofiTitle, "lofi", "lo-fi", "coffee", "player") {
+            SettingsRow(
+                icon = Icons.Rounded.LocalCafe,
+                title = lofiTitle,
+                subtitle = stringResource(R.string.turntable_lofi_button_subtitle),
+                trailing = { IosSwitch(checked = lofiButton, onCheckedChange = AppSettings::setTurntableLofiButton) },
+                onClick = { AppSettings.setTurntableLofiButton(!lofiButton) },
+            )
+        }
+    }
+    SearchableSettingsGroup(search, header = stringResource(R.string.turntable_sound_group), keepHeader = true) {
+        val vinylTitle = stringResource(R.string.vinyl_sound)
+        row(vinylTitle, "lofi", "lo-fi", "record", "crackle", "slowed") {
+            SettingsRow(
+                icon = SfIcons.Tune,
+                title = vinylTitle,
+                subtitle = stringResource(R.string.vinyl_sound_subtitle),
+                value = stringResource(presetLabel(preset)),
+                onClick = onVinylSound,
+            )
+        }
+    }
+    SearchableSettingsGroup(search, header = stringResource(R.string.turntable_home_group), keepHeader = true) {
+        val cardsTitle = stringResource(R.string.turntable_home_cards)
+        row(cardsTitle, "crate", "digging", "shelf", "home") {
+            SettingsRow(
+                icon = Icons.Rounded.Inventory2,
+                title = cardsTitle,
+                subtitle = stringResource(R.string.turntable_home_cards_subtitle),
+                trailing = { IosSwitch(checked = homeCards, onCheckedChange = AppSettings::setTurntableHomeCards) },
+                onClick = { AppSettings.setTurntableHomeCards(!homeCards) },
+            )
+        }
+    }
+    SearchableSettingsGroup(search, header = stringResource(R.string.turntable_extras_group), keepHeader = true) {
+        val endingTitle = stringResource(R.string.sleep_timer_ending)
+        row(endingTitle, "sleep", "timer", "spin") {
+            SettingsRow(
+                icon = SfIcons.SleepTimer,
+                title = endingTitle,
+                subtitle = stringResource(R.string.sleep_timer_ending_subtitle),
+                value = stringResource(ending.let { SleepTimer.ending() }.label),
+                onClick = onSleepTimerEnding,
+            )
+        }
+    }
+}

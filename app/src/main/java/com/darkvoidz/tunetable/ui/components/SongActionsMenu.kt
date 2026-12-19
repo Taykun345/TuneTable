@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -68,6 +68,7 @@ import com.darkvoidz.tunetable.data.webdav.WebDavUploads
 import com.darkvoidz.tunetable.download.DownloadState
 import com.darkvoidz.tunetable.download.Downloads
 import com.darkvoidz.tunetable.playback.SleepTimer
+import com.darkvoidz.tunetable.playback.SleepTimerEnding
 import com.darkvoidz.tunetable.data.settings.AppSettings
 import com.darkvoidz.tunetable.ui.components.thumbnailBorder
 import com.darkvoidz.tunetable.ui.theme.ArtworkPalette
@@ -135,6 +136,8 @@ fun SongActionsMenu(
      */
     onRemoveFromHistory: (() -> Unit)? = null,
     showSleepTimer: Boolean = false,
+    /** The player's menu only: opens the audio pipeline popup. Null hides the row. */
+    onOpenAudioPipeline: (() -> Unit)? = null,
     /**
      * Sends the playing track back to YouTube's own upload, and keeps it there.
      * Offered for any player item that has one behind it — a substituted copy
@@ -166,6 +169,11 @@ fun SongActionsMenu(
      */
     audioVersionMissing: Boolean = false,
     onShare: (() -> Unit)? = null,
+    /**
+     * [onShare] makes a picture rather than sending a link, so a file on the
+     * device, which has no link, can still be shared.
+     */
+    shareIsPicture: Boolean = false,
     /**
      * Copies what the app logged while starting this track. Null everywhere
      * except the player, where "this track" means something.
@@ -210,7 +218,7 @@ fun SongActionsMenu(
         var drawnAny = false
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
         val canRate = isOffline || signedIn
-        val shareAction = onShare?.takeIf { !isOffline }
+        val shareAction = onShare?.takeIf { !isOffline || shareIsPicture }
 
         // Leads with the actions it is opened for most, as tiles: the rating
         // — kept up after a tap, so the new state shows in place — and Share.
@@ -222,7 +230,7 @@ fun SongActionsMenu(
                         icon = if (liked) SfIcons.HeartFill else SfIcons.Heart,
                         label = stringResource(R.string.like),
                         // The accent, as on the now playing screen's heart.
-                        tint = if (liked) Accent.Icon else null,
+                        tint = if (liked) Accent.likedRed ?: Accent.Icon else null,
                         onClick = onToggleLike,
                     )
                 }
@@ -388,7 +396,7 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
+        if (showSleepTimer || onOpenAudioPipeline != null || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
@@ -397,6 +405,16 @@ fun SongActionsMenu(
                     value = sleepTimerStatus(),
                     accent = palette.accent,
                 ) { pickingSleepTimer = true }
+            }
+            // Moved here from the output sheet, which now lists only where the music goes.
+            if (onOpenAudioPipeline != null) {
+                ActionRow(
+                    icon = SfIcons.GraphicEq,
+                    label = stringResource(R.string.audio_pipeline),
+                    description = stringResource(R.string.audio_pipeline_subtitle),
+                    accent = palette.accent,
+                    onClick = onOpenAudioPipeline,
+                )
             }
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
@@ -673,13 +691,26 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
         ) { pickingCustom = true }
 
         HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
-        val fadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
-        IosMenuRow(
-            label = stringResource(R.string.sleep_timer_fade_out),
-            icon = if (fadeOut) SfIcons.Check else null,
-            onClick = { AppSettings.setSleepTimerFadeOut(!fadeOut) },
-            iconTint = palette.accent,
+        // How the music stops, separate from when: a choice of three, under
+        // its own small heading so it doesn't read as more durations.
+        val chosenEnding by AppSettings.sleepTimerEnding.collectAsStateWithLifecycle()
+        // The spin-down is Turntable mode's: offered, and honoured, only while it is on.
+        val turntableOn by AppSettings.turntableOn.collectAsStateWithLifecycle()
+        val ending = remember(chosenEnding, turntableOn) { SleepTimer.ending() }
+        val offered = remember(turntableOn) { SleepTimer.endingsOffered() }
+        Text(
+            text = stringResource(R.string.sleep_timer_ending),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            color = iosMenuColors().secondaryLabel,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 2.dp),
         )
+        offered.forEach { option ->
+            SleepOption(
+                label = stringResource(option.label),
+                selected = option == ending,
+                accent = palette.accent,
+            ) { AppSettings.setSleepTimerEnding(option) }
+        }
 
         if (chosen != null || afterTrack) {
             ActionRow(SfIcons.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
@@ -1026,3 +1057,11 @@ internal fun SheetHeading(text: String) {
         modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 4.dp),
     )
 }
+
+/** The name of a sleep timer ending, as the pickers show it. */
+internal val SleepTimerEnding.label: Int
+    get() = when (this) {
+        SleepTimerEnding.FADE -> R.string.sleep_timer_ending_fade
+        SleepTimerEnding.SPIN -> R.string.sleep_timer_ending_spin
+        SleepTimerEnding.STOP -> R.string.sleep_timer_ending_stop
+    }

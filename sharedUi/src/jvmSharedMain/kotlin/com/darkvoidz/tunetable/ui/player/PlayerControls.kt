@@ -1,5 +1,9 @@
 package com.darkvoidz.tunetable.ui.player
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.rounded.LocalCafe
 import com.darkvoidz.tunetable.ui.theme.PlayerAccent
 import com.darkvoidz.tunetable.ui.theme.withLightness
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -70,11 +74,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import com.darkvoidz.tunetable.ui.theme.AccentStyle
 import com.darkvoidz.tunetable.ui.theme.Accent
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -85,6 +90,8 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -693,7 +700,7 @@ internal fun TransportRow(
                     if (shuffleEnabled == true) Res.string.shuffle_on else Res.string.shuffle_off,
                 ),
                 active = shuffleEnabled == true,
-                onClick = onToggleShuffle!!,
+                onClick = onToggleShuffle,
                 haptic = if (shuffleEnabled == true) Haptic.ToggleOff else Haptic.ToggleOn,
                 tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
             )
@@ -757,7 +764,7 @@ internal fun TransportRow(
                     else -> stringResource(Res.string.repeat_off)
                 },
                 active = repeatMode != RepeatModes.OFF,
-                onClick = onCycleRepeat!!,
+                onClick = onCycleRepeat,
                 haptic = when (repeatMode) {
                     RepeatModes.OFF -> Haptic.ToggleOn
                     RepeatModes.ONE -> Haptic.ToggleOff
@@ -920,6 +927,7 @@ internal fun VolumeRow(
  * the queue is up, since that is when they are what you are about to reach for.
  * It stays centred between the two glyphs either way.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlayerActionRow(
     lyricsOpen: Boolean,
@@ -936,6 +944,11 @@ internal fun PlayerActionRow(
     onListenTogether: () -> Unit,
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
+    /**
+     * The output's name, written beside its bare glyph (issue #7); null
+     * where [OutputCaption] carries it under the row instead.
+     */
+    outputName: String? = null,
 ) {
     // Where the sound goes sits at the left, as a devices control does; lyrics
     // and the queue sit together at the right.
@@ -1005,6 +1018,7 @@ internal fun PlayerActionRow(
                     }
                 } else {
                     OutputPartyPill(
+                        outputName = outputName,
                         onOutput = onOpenOutput,
                         onParty = onListenTogether,
                         onOpenMembers = onOpenListenTogetherMembers,
@@ -1013,6 +1027,50 @@ internal fun PlayerActionRow(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Vinyl sound's Lo-fi, on or off for whatever is playing.
+            PlayerPlatform.host.lofiOn?.let { lofiFlow ->
+                val lofi by lofiFlow.collectAsStateWithLifecycle()
+                // Only in Turntable mode, and only while its ☕ switch is on.
+                val lofiShownFlow = PlayerPlatform.host.lofiButtonShown
+                    ?: remember { kotlinx.coroutines.flow.MutableStateFlow(true) }
+                val lofiShown by lofiShownFlow.collectAsStateWithLifecycle()
+                var vinylSheet by remember { mutableStateOf(false) }
+                // Steps aside while the queue is up: its shuffle, repeat and
+                // autoplay capsule needs the width, and with ☕ beside it the
+                // row ran out of room and squeezed its buttons together.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !queueOpen && lofiShown,
+                    enter = fadeIn(tween(180, delayMillis = 140)) + androidx.compose.animation.expandHorizontally(tween(220)),
+                    exit = fadeOut(tween(140)) + androidx.compose.animation.shrinkHorizontally(tween(220)),
+                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                BottomGlyph(
+                    // Neon's line glyphs want the cup in outline too.
+                    icon = if (PlayerAccent.outlined) {
+                        androidx.compose.material.icons.Icons.Outlined.LocalCafe
+                    } else {
+                        androidx.compose.material.icons.Icons.Rounded.LocalCafe
+                    },
+                    contentDescription = "Lo-fi",
+                    onClick = { PlayerPlatform.host.toggleLofi() },
+                    highlighted = lofi,
+                    haptic = if (lofi) Haptic.ToggleOff else Haptic.ToggleOn,
+                    vibrant = true,
+                    // Hold for every Vinyl sound setting, without leaving the player.
+                    onLongClick = { vinylSheet = true },
+                )
+                Spacer(Modifier.width(8.dp))
+                }
+                }
+                if (vinylSheet) {
+                    androidx.compose.material3.ModalBottomSheet(
+                        onDismissRequest = { vinylSheet = false },
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
+                    ) {
+                        PlayerPlatform.host.VinylQuickSettings()
+                    }
+                }
+            }
             BottomGlyph(
                 icon = TuneTableIcons.LyricsQuote,
                 contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
@@ -1131,6 +1189,8 @@ internal fun CircleGlyph(
     contentDescription: String,
     onClick: () -> Unit,
     active: Boolean = false,
+    /** The glyph's colour while [active], in place of white: the liked heart's red under None. */
+    activeTint: Color? = null,
     haptic: Haptic = Haptic.Tap,
     modifier: Modifier = Modifier,
 ) {
@@ -1172,7 +1232,7 @@ internal fun CircleGlyph(
             Icon(
                 imageVector = glyph,
                 contentDescription = contentDescription,
-                tint = Color.White,
+                tint = if (active) activeTint ?: Color.White else Color.White,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -1443,6 +1503,19 @@ private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 // the capsule lopsided or shifts the queue control beside it.
 private val PILL_SEGMENT_WIDTH = 64.dp
 
+/** Insets of a segment holding a name: the glyph keeps its own side's breathing room. */
+private val PILL_NAME_START = 14.dp
+private val PILL_NAME_END = 16.dp
+
+/**
+ * The inset before a bare glyph that has its name beside it: where the glyph
+ * sits in a [BOTTOM_ACTION_SIZE] box of its own, so it keeps its place.
+ */
+private val BARE_NAME_START = 10.dp
+
+/** The longest the output's name runs before it is cut short, leaving lyrics and the queue their room. */
+private val PILL_NAME_MAX = 112.dp
+
 /**
  * Optical sizes, not equal ones.
  *
@@ -1465,7 +1538,7 @@ private val PILL_OUTPUT_WIDE_SIZE = 21.dp
  * 22dp on its own in the bottom row.
  */
 // Raised from 19.5dp: on its own in the bottom row it read visibly smaller
-// than the lyrics and queue glyphs beside it.
+// than the ☕, lyrics and queue glyphs beside it.
 private val PILL_OUTPUT_AIRPLAY_SIZE = 22.5.dp
 
 /** Watch is drawn the full height of its box. */
@@ -1547,6 +1620,8 @@ private fun PillDivider() {
  */
 @Composable
 private fun OutputPartyPill(
+    /** See [PlayerActionRow]'s parameter of the same name. */
+    outputName: String?,
     onOutput: () -> Unit,
     onParty: () -> Unit,
     /** Who's in it, before the settings page — see [ListenTogetherMembersSheet]. */
@@ -1555,28 +1630,14 @@ private fun OutputPartyPill(
     val badge = rememberPartyBadge()
     val shown by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val output = rememberOutputGlyph()
+    val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
+    // The same shine the caption takes: this track has the DAC to itself.
+    val nameShines = outputFormat.bitPerfect || outputFormat.dacLimited
     // Party half hidden only outside a party: once in one, this is the way to
     // who's in it. Without it the output glyph stands alone, drawn like the
     // lyrics and queue glyphs either side rather than as half a capsule.
-    if (!shown && !badge.inParty) {
-        BottomGlyph(
-            icon = output.icon,
-            iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            vibrant = true,
-        )
-        return
-    }
-    Pill {
-        PillSegment(
-            icon = output.icon,
-            iconSize = output.size,
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            vibrant = true,
-        )
-        PillDivider()
+    // Listen Together's half: the person, lit with the count while in a party.
+    val partySegment: @Composable () -> Unit = {
         PillSegment(
             // Person rather than Groups: the three-person glyph is drawn half
             // the height of Headphones and wider than the segment holding it,
@@ -1599,6 +1660,50 @@ private fun OutputPartyPill(
             trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
         )
     }
+    if (outputName != null) {
+        // The output's glyph with its name written beside it, bare, as the
+        // lyrics and queue glyphs are (issue #7); Listen Together, when it's
+        // there, keeps a capsule of its own after it.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PillSegment(
+                icon = output.icon,
+                iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
+                contentDescription = stringResource(Res.string.audio_output),
+                onClick = onOutput,
+                vibrant = true,
+                name = outputName,
+                nameShines = nameShines,
+                nameStart = BARE_NAME_START,
+                width = BOTTOM_ACTION_SIZE,
+            )
+            if (shown || badge.inParty) {
+                Spacer(Modifier.width(4.dp))
+                Pill { partySegment() }
+            }
+        }
+        return
+    }
+    if (!shown && !badge.inParty) {
+        BottomGlyph(
+            icon = output.icon,
+            iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
+            contentDescription = stringResource(Res.string.audio_output),
+            onClick = onOutput,
+            vibrant = true,
+        )
+        return
+    }
+    Pill {
+        PillSegment(
+            icon = output.icon,
+            iconSize = output.size,
+            contentDescription = stringResource(Res.string.audio_output),
+            onClick = onOutput,
+            vibrant = true,
+        )
+        PillDivider()
+        partySegment()
+    }
 }
 
 /**
@@ -1610,15 +1715,22 @@ private fun OutputPartyPill(
  * not where anybody is listening.
  */
 @Composable
-private fun rememberOutputGlyph(): OutputGlyph {
+internal fun rememberOutputGlyph(): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
     val speakers by PlayerPlatform.host.speakers.collectAsStateWithLifecycle()
+    val connect by PlayerPlatform.host.connectDevices.collectAsStateWithLifecycle()
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
+    val connected = connect.firstOrNull { it.active }
     return when {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
         speakers.connectedName != null -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
+        // TuneTable Connect: the PC (or phone) the music is on, as its row in the drawer draws it.
+        connected != null -> OutputGlyph(
+            if (connected.isPhone) Icons.Rounded.PhoneAndroid else Icons.Rounded.Computer,
+            PILL_OUTPUT_WIDE_SIZE,
+        )
         else -> when (active?.kind) {
             // No active row is the phone too — the caption under the pill
             // says "This phone" in the same case. AirPlay rather than a phone:
@@ -1640,7 +1752,7 @@ private fun rememberOutputGlyph(): OutputGlyph {
 }
 
 /** An output glyph and the size that makes it match the others — see [PILL_OUTPUT_SIZE]. */
-private data class OutputGlyph(val icon: ImageVector, val size: Dp = PILL_OUTPUT_SIZE)
+internal data class OutputGlyph(val icon: ImageVector, val size: Dp = PILL_OUTPUT_SIZE)
 
 /**
  * One control inside a [Pill] — [BottomGlyph]'s twin, squared off.
@@ -1667,13 +1779,28 @@ private fun PillSegment(
     width: Dp = PILL_SEGMENT_WIDTH,
     /** See [BottomGlyph], where the same flag means the same thing. */
     vibrant: Boolean = false,
+    /**
+     * Text after the icon that sizes the segment to fit it, rather than
+     * [width]: the output's name (issue #7).
+     */
+    name: String? = null,
+    /** [name] drawn with the bit-perfect shine — see [OutputCaption]. */
+    nameShines: Boolean = false,
+    /** The inset before the icon when there is a [name]. */
+    nameStart: Dp = PILL_NAME_START,
 ) {
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     val chrome = LocalPlayerChrome.current
     Box(
         modifier = Modifier
-            .width(width)
+            .then(
+                if (name != null) {
+                    Modifier.widthIn(min = width).padding(start = nameStart, end = PILL_NAME_END)
+                } else {
+                    Modifier.width(width)
+                },
+            )
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
@@ -1736,6 +1863,30 @@ private fun PillSegment(
                             tint = tint,
                             modifier = Modifier.size(currentSize),
                         )
+                    }
+                    if (name != null) {
+                        Spacer(Modifier.width(7.dp))
+                        val nameStyle = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (nameShines) {
+                            ShimmerText(
+                                text = name,
+                                style = nameStyle,
+                                baseAlpha = 0.75f,
+                                modifier = Modifier.widthIn(max = PILL_NAME_MAX),
+                            )
+                        } else {
+                            Text(
+                                text = name,
+                                style = nameStyle,
+                                color = tint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = PILL_NAME_MAX),
+                            )
+                        }
                     }
                     if (trailingLabel != null) {
                         Spacer(Modifier.width(4.dp))
@@ -1888,8 +2039,13 @@ private fun BottomGlyph(
     tapWindowMs: Long = 0L,
     /** Dodged rather than added, for the bottom row's glyphs — see [vibrantChrome]. */
     vibrant: Boolean = false,
+    /** A hold on the glyph — the ☕'s Vinyl sound sheet. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
+    // Neon lights a glyph its own way: an outlined tile in the accent, not the
+    // solid tile with the glyph cut out of it, which belongs to the other styles.
+    val neonLit = highlighted && PlayerAccent.outlined
     // Read only from the click handler, never during composition, so writing it
     // costs no recomposition. Starts a full window in the past so the first tap
     // is never the one that gets swallowed.
@@ -1908,7 +2064,26 @@ private fun BottomGlyph(
             // Offscreen only while lit, so an unlit glyph costs no extra layer.
             // The blend's own layer serves as that offscreen when it is on.
             .then(
-                if (highlighted) {
+                if (neonLit) {
+                    Modifier.drawBehind {
+                        val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
+                        val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
+                        val topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f)
+                        drawRoundRect(
+                            color = PlayerAccent.Icon.copy(alpha = 0.14f),
+                            topLeft = topLeft,
+                            size = Size(side, side),
+                            cornerRadius = CornerRadius(corner, corner),
+                        )
+                        drawRoundRect(
+                            color = PlayerAccent.Icon,
+                            topLeft = topLeft,
+                            size = Size(side, side),
+                            cornerRadius = CornerRadius(corner, corner),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.25.dp.toPx()),
+                        )
+                    }
+                } else if (highlighted) {
                     (
                         if (tileDodged) {
                             Modifier.vibrantChrome(true)
@@ -1934,9 +2109,10 @@ private fun BottomGlyph(
                     Modifier
                 },
             )
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                onLongClick = onLongClick?.let { hold -> { haptics.play(Haptic.Expand); hold() } },
             ) {
                 val now = uptimeMillis()
                 if (now - lastTap.longValue >= tapWindowMs) {
@@ -1952,7 +2128,7 @@ private fun BottomGlyph(
         // layer above, which is blended as a whole.
         val chrome = LocalPlayerChrome.current && !highlighted
         // Neon draws the row plainly in its accent, out of the blend.
-        val neon = PlayerAccentInk && !highlighted
+        val neon = (PlayerAccentInk && !highlighted) || neonLit
         val tint = when {
             neon -> PlayerAccent.Icon
             vibrant && chrome -> brightRowInk()

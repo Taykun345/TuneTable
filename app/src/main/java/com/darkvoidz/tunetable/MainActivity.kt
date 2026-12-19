@@ -1,5 +1,29 @@
 package com.darkvoidz.tunetable
 
+import com.darkvoidz.tunetable.ui.panorama.rememberPanoramaHomeState
+import com.darkvoidz.tunetable.ui.panorama.PanoramaPlayerModel
+import com.darkvoidz.tunetable.ui.panorama.PanoramaNowPlaying
+import com.darkvoidz.tunetable.ui.theme.LocalPanorama
+import com.darkvoidz.tunetable.ui.theme.PanoramaLook
+import com.darkvoidz.tunetable.ui.theme.LocalPanoramaPageAt
+import com.darkvoidz.tunetable.ui.theme.PanoramaEase
+import com.darkvoidz.tunetable.data.settings.AppLayout
+import com.darkvoidz.tunetable.ui.theme.stableStatusBarInsets
+import com.darkvoidz.tunetable.ui.panorama.PanoramaHeader
+import com.darkvoidz.tunetable.ui.panorama.PANORAMA_HEADER_HEIGHT
+import com.darkvoidz.tunetable.ui.panorama.PanoramaDragState
+import com.darkvoidz.tunetable.ui.theme.panoramaFeather
+import com.darkvoidz.tunetable.ui.panorama.panoramaSwipe
+import com.darkvoidz.tunetable.ui.panorama.panoramaWash
+import com.darkvoidz.tunetable.ui.panorama.PanoramaMiniPlayer
+import com.darkvoidz.tunetable.ui.panorama.PanoramaTabBar
+import androidx.compose.animation.core.animateFloat
+import com.darkvoidz.tunetable.ui.player.NowSpinningShare
+import com.darkvoidz.tunetable.ui.player.NowSpinningShareHost
+import com.darkvoidz.tunetable.ui.screens.VinylSoundPage
+import com.darkvoidz.tunetable.ui.screens.RecordShelfPage
+import com.darkvoidz.tunetable.ui.screens.CrateDiggingPage
+import com.darkvoidz.tunetable.ui.screens.RecordRoomCards
 import com.darkvoidz.tunetable.data.listentogether.listenTogetherAvailable
 import com.darkvoidz.tunetable.data.settings.PlayerTheme
 import com.darkvoidz.tunetable.widget.MediaWidget
@@ -7,6 +31,7 @@ import com.darkvoidz.tunetable.ui.theme.AccentStyle
 import com.darkvoidz.tunetable.ui.theme.PlayerAccent
 import com.darkvoidz.tunetable.ui.theme.styledPagePalette
 import com.darkvoidz.tunetable.ui.components.menusSolid
+import com.darkvoidz.tunetable.ui.components.chromeBlurReduced
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.luminance
 import com.darkvoidz.tunetable.ui.theme.accentGlow
@@ -55,18 +80,22 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,7 +153,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
@@ -134,6 +165,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -154,7 +186,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.darkvoidz.tunetable.auth.DiscordLoginScreen
 import com.darkvoidz.tunetable.auth.SpotifyLoginScreen
 import com.darkvoidz.tunetable.auth.WebSessionMode
 import com.darkvoidz.tunetable.auth.YtMusicLoginScreen
@@ -186,6 +217,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import com.darkvoidz.tunetable.data.model.durationMillis
 import com.darkvoidz.tunetable.data.scrobbling.LastFM
+import com.darkvoidz.tunetable.data.settings.AccentMode
 import com.darkvoidz.tunetable.data.settings.AppSettings
 import com.darkvoidz.tunetable.data.settings.BitPerfectMode
 import com.darkvoidz.tunetable.ui.AddonBlockedAlert
@@ -406,7 +438,6 @@ import com.darkvoidz.tunetable.ui.replay.ReplayStoryPage
 import com.darkvoidz.tunetable.ui.replay.rememberReplayState
 import com.darkvoidz.tunetable.ui.theme.TuneTableTheme
 import com.darkvoidz.tunetable.ui.theme.rememberArtworkPalette
-import com.darkvoidz.tunetable.data.canvas.AppleArtistArtRepository
 import com.darkvoidz.tunetable.data.canvas.keyColors
 import com.darkvoidz.tunetable.ui.theme.SystemBarIcons
 import com.darkvoidz.tunetable.ui.utils.guardSheetFromContentTouches
@@ -479,10 +510,28 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.DARK -> true
             }
             // The accent chosen in Settings, handed to everything drawn in it.
-            val accent = rememberAccentColors()
-            val accentStyle by AppSettings.accentStyle.collectAsStateWithLifecycle()
-            // The home-screen widgets are drawn in the same Style and colour.
-            LaunchedEffect(accent, accentStyle) { MediaWidget.refresh(applicationContext) }
+            val accentMode by AppSettings.accentMode.collectAsStateWithLifecycle()
+            // None (issue #9): BitChord's plain black and white, so the theme
+            // gets no accent to tint itself with, and there is no Style to apply.
+            val noAccent = accentMode == AccentMode.NONE
+            // Read here, in composition, not only inside the SideEffect below:
+            // read there alone, a change never re-ran this scope to hand it on.
+            val reduceBlur = AppSettings.reduceBlur.collectAsStateWithLifecycle().value
+            val accent = rememberAccentColors(dark = darkTheme)
+            val chosenStyle by AppSettings.accentStyle.collectAsStateWithLifecycle()
+            // Panorama colours itself: its pages near black (see TuneTableTheme), with
+            // none of the other layout's Styles — no outlines, glows or tints.
+            val appLayout by AppSettings.appLayout.collectAsStateWithLifecycle()
+            val panorama = appLayout == AppLayout.PANORAMA
+            val reduceAnimationApp by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val accentStyle = when {
+                noAccent -> AccentStyle.SUBTLE
+                panorama -> AccentStyle.SUBTLE
+                else -> chosenStyle
+            }
+            // The home-screen widgets are drawn in the same Style and colour, and
+            // in Panorama's own look while that layout is on.
+            LaunchedEffect(accent, accentStyle, panorama) { MediaWidget.refresh(applicationContext) }
             val playerStyle by AppSettings.playerTheme.collectAsStateWithLifecycle()
             // Read here, in composition, so a new pick recomposes this and the
             // effect below hands it on. Read only inside the effect, a change
@@ -502,10 +551,22 @@ class MainActivity : AppCompatActivity() {
             SideEffect {
                 Accent.colors = accent
                 Accent.style = accentStyle
-                PlayerAccent.override = playerOverride
-                PlayerAccent.plain = playerPlain
+                Accent.none = noAccent
+                // Panorama has no rounded corners anywhere; see [SquareCorners].
+                com.darkvoidz.tunetable.ui.theme.SquareCorners.on = panorama
+                chromeBlurReduced = reduceBlur
+                PlayerAccent.override = playerOverride.takeUnless { panorama }
+                PlayerAccent.plain = playerPlain && !panorama
             }
-            TuneTableTheme(darkTheme = darkTheme, font = appFont, accent = accent.start, accentEnd = accent.end, style = accentStyle) {
+            TuneTableTheme(
+                darkTheme = darkTheme,
+                font = appFont,
+                accent = accent.start.takeUnless { noAccent },
+                charcoal = noAccent,
+                accentEnd = accent.end,
+                style = accentStyle,
+                panorama = panorama,
+            ) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for TuneTable, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -529,8 +590,9 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
-                    LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                    LocalLiquidGlassEnabled provides (liquidGlassEnabled && !panorama),
                     LocalAppBackdrop provides appBackdrop,
+                    LocalPanorama provides PanoramaLook(on = panorama, headerShown = panorama, motion = !reduceAnimationApp),
                 ) {
                 // The window's width, measured rather than asked for.
                 //
@@ -551,6 +613,8 @@ class MainActivity : AppCompatActivity() {
                         appBackdrop = appBackdrop,
                     )
                 }
+                // Over everything, the player included: see [HeadphoneWarning].
+                com.darkvoidz.tunetable.ui.components.HeadphoneWarning()
                 }
             }
         }
@@ -639,6 +703,9 @@ private fun TuneTableApp(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
+    val sideBars = windowWidth > windowHeight
+    SideBySideBarsInLandscape(sideBars, navBarScroll)
+    val tabBarWidth = remember { mutableIntStateOf(0) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
@@ -769,7 +836,6 @@ private fun TuneTableApp(
     // alerts is open. The alerts live out here rather than on the page because
     // their scrim has to cover the tab bar and mini player, which are drawn
     // after it.
-    var showDiscordLogin by remember { mutableStateOf(false) }
     var showSpotifyLogin by remember { mutableStateOf(false) }
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
@@ -941,16 +1007,10 @@ private fun TuneTableApp(
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
-        val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
-            var shelves = loaded.data
-            if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
-            if (hideHomeVideos) shelves = shelves.withoutVideos()
-            UiState.Success(shelves)
-        } else {
-            homeState
-        }
+        homeShelvesShown(homeState, hideHomeVideos, hideRecents)
     }
+    // Crate digging's records — see [crateItemsOf].
+    val crateItems = remember(homeState) { crateItemsOf(homeState) }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
     val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
@@ -1324,6 +1384,11 @@ private fun TuneTableApp(
     val moodsGridState = rememberLazyGridState()
     val searchListState = rememberLazyListState()
     val mixesListState = rememberLazyListState()
+    // ---- Panorama ----
+    val panoramaOn = LocalPanorama.current.on
+    val panoramaTabBar by AppSettings.panoramaTabBar.collectAsStateWithLifecycle()
+    val panoramaSongColours by AppSettings.panoramaSongColours.collectAsStateWithLifecycle()
+    val panoramaHomeState = rememberPanoramaHomeState(visibleHomeState, panoramaOn && selectedTab == TAB_HOME, panoramaOn)
     val currentListState = when (selectedTab) {
         TAB_HOME -> homeListState
         TAB_EXPLORE -> if (selectedMoodGenre == null) exploreListState else moodGenreListState
@@ -1442,7 +1507,6 @@ private fun TuneTableApp(
     // and every glass surface on them recompose once per frame for the length of
     // a fold. Keyed on the labels so a locale change still rebuilds it.
     val homeLabel = stringResource(R.string.home)
-    val playLabel = stringResource(R.string.play)
     val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
     val radioLabel = stringResource(R.string.radio)
@@ -2578,9 +2642,74 @@ private fun TuneTableApp(
     // under the status bar inset, and that inset varies by device and by window,
     // so a fixed number only ever lines up on the one device it was picked on.
     // See [topBarContentPadding].
+    // Panorama's main pages have the big words up top: see [PanoramaHeader].
+    val panoramaRoot = panoramaOn && route == null && detail == null && selectedMoodGenre == null
+    // On Search the field keeps the bar's row, and the words go under it; elsewhere they
+    // take the bar's row themselves. History and the picture are off the top in Panorama:
+    // they're in the jump list, under the big word.
+    val statusTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
+    // Where a Panorama tab's list starts from. On Search that is below the field, which
+    // sits under the big words there (#10).
+    val panoramaHeaderTop = if (selectedTab == TAB_SEARCH) topBarContentPadding() - 8.dp else statusTop
+    // Every other page gets its name the same way, one big word under the back arrow —
+    // all but the ones drawn edge to edge, which lead with their own picture.
+    val panoramaPage = panoramaOn && route != null && detail == null && selectedMoodGenre == null &&
+        route != AppRoute.Replay && route != AppRoute.Crate && route != AppRoute.Shelf && route != AppRoute.Spotify
+    // A swipe between the main pages while the finger is still down; see [panoramaSwipe].
+    val panoramaDrag = remember { PanoramaDragState() }
+    // Panorama: the page names to jump between, and the idle screen's clock.
+    var panoramaJumpOpen by remember { mutableStateOf(false) }
+    val panoramaIdleEnabled by AppSettings.panoramaIdleScreen.collectAsStateWithLifecycle()
+    var panoramaLastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var panoramaIdle by remember { mutableStateOf(false) }
+    LaunchedEffect(panoramaOn, panoramaIdleEnabled, player.isPlaying, panoramaLastTouch) {
+        if (!panoramaOn || !panoramaIdleEnabled || !player.isPlaying) {
+            panoramaIdle = false
+            return@LaunchedEffect
+        }
+        val waited = System.currentTimeMillis() - panoramaLastTouch
+        kotlinx.coroutines.delay((com.darkvoidz.tunetable.ui.panorama.PANORAMA_IDLE_MS - waited).coerceAtLeast(0L))
+        panoramaIdle = true
+    }
+    val panoramaStep: (Int) -> Unit = { dir ->
+        selectedTab = (selectedTab + dir + tabs.size) % tabs.size
+        navBarScroll.expand()
+    }
+    // A pushed page's scroll, read off whatever scrolls inside it: see the title below.
+    val panoramaPageScrolled = remember(route) { mutableFloatStateOf(0f) }
+    val panoramaPageScroll = remember(panoramaPageScrolled) {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: androidx.compose.ui.geometry.Offset,
+                available: androidx.compose.ui.geometry.Offset,
+                source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+            ): androidx.compose.ui.geometry.Offset {
+                panoramaPageScrolled.floatValue = (panoramaPageScrolled.floatValue - consumed.y).coerceAtLeast(0f)
+                // Back at the very top of a list nothing is left to consume.
+                if (available.y > 0f) panoramaPageScrolled.floatValue = 0f
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     val listPadding = PaddingValues(
-        top = topBarContentPadding(),
+        top = when {
+            panoramaRoot -> panoramaHeaderTop + PANORAMA_HEADER_HEIGHT + 18.dp
+            panoramaPage -> topBarHeight() + PANORAMA_HEADER_HEIGHT + 10.dp
+            else -> topBarContentPadding()
+        },
         bottom = if (player.song != null) 210.dp else 140.dp,
+    )
+    // The colour Panorama's pages take: from what is playing, or the accent.
+    val panoramaSongPalette = if (panoramaOn && panoramaSongColours) {
+        rememberArtworkPalette(player.song?.thumbnailUrl)
+    } else {
+        null
+    }
+    val panoramaColourTarget = panoramaSongPalette?.accent?.takeIf { player.song != null } ?: Accent.Start
+    val panoramaColour by androidx.compose.animation.animateColorAsState(
+        panoramaColourTarget,
+        if (reducePlayerMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween<Color>(900),
+        label = "panoramaColour",
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -2588,15 +2717,6 @@ private fun TuneTableApp(
     // handing them the theme's background puts a black band on a page that is
     // washed in an artwork's colour instead. Off a detail page this resolves
     // to the theme's background anyway, which is exactly right there.
-    //
-    // An artist page is coloured from Apple's art when it has some, so this has
-    // to read the same source the page does or the bars stay the YouTube photo's
-    // colour while the page beneath them has moved on.
-    val appleArtVersion by AppleArtistArtRepository.updates.collectAsStateWithLifecycle()
-    val detailApple = remember(topDetail?.browseId, topDetail?.type, appleArtVersion) {
-        topDetail?.takeIf { it.type == BrowseType.ARTIST }
-            ?.let { AppleArtistArtRepository.cached(it.browseId) }
-    }
     // Release and artist pages follow the accent style, not their artwork.
     val detailPalette = styledPagePalette()
 
@@ -2697,7 +2817,120 @@ private fun TuneTableApp(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
-        NowPlayingScreen(
+        if (panoramaOn) {
+            // Panorama's own player: the cover filling the screen, the name huge over it.
+            PanoramaNowPlaying(
+                PanoramaPlayerModel(
+                    song = displayedSong,
+                    isPlaying = player.isPlaying,
+                    isLoading = playPauseBusy,
+                    position = player.position,
+                    durationMs = player.durationMs,
+                    queue = player.queue,
+                    queueIndex = player.queueIndex,
+                    hasPrevious = player.hasPrevious,
+                    hasNext = player.hasNext,
+                    liked = likeStatusOf(song) == LikeStatus.LIKE,
+                    shuffle = shuffleEnabled,
+                    repeat = when (player.repeatMode) {
+                        Player.REPEAT_MODE_ALL -> 1
+                        Player.REPEAT_MODE_ONE -> 2
+                        else -> 0
+                    },
+                    lyrics = lyrics,
+                    lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
+                    lyricsSource = lyricsSource,
+                    lyricsProviderStates = lyricsProviderStates,
+                    onSelectLyricsProvider = viewModel::selectLyricsProvider,
+                    source = displayedSong.playbackSource ?: displayedSong.albumName,
+                    motion = !reducePlayerMotion,
+                    onPlayPause = { if (controlsLocked) showHostOnlyNotice() else togglePlayPause() },
+                    onNext = { if (controlsLocked) showHostOnlyNotice() else controller?.seekToNextMediaItem() },
+                    onPrevious = { if (controlsLocked) showHostOnlyNotice() else controller?.seekToPrevious() },
+                    onSeekFraction = { fraction ->
+                        if (controlsLocked) {
+                            showHostOnlyNotice()
+                        } else {
+                            controller?.let { c ->
+                                val duration = c.duration
+                                if (duration > 0) {
+                                    c.seekTo(
+                                        (fraction * duration).toLong()
+                                            .coerceIn(0L, (duration - SEEK_END_GUARD_MS).coerceAtLeast(0L)),
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    onSeek = { target ->
+                        if (controlsLocked) {
+                            showHostOnlyNotice()
+                        } else {
+                            controller?.let { c ->
+                                val duration = c.duration
+                                c.seekTo(
+                                    if (duration > 0) {
+                                        target.coerceIn(0L, (duration - SEEK_END_GUARD_MS).coerceAtLeast(0L))
+                                    } else {
+                                        target.coerceAtLeast(0L)
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    onToggleLike = { toggleLikeOf(song) },
+                    onToggleShuffle = { controller?.toggleShuffle() },
+                    onCycleRepeat = {
+                        controller?.let {
+                            val next = when (it.repeatMode) {
+                                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                else -> Player.REPEAT_MODE_OFF
+                            }
+                            AppSettings.setRepeatMode(next)
+                            it.repeatMode = next
+                        }
+                    },
+                    onJumpTo = { index ->
+                        if (controlsLocked) {
+                            showHostOnlyNotice()
+                        } else {
+                            controller?.let { c ->
+                                c.seekTo(index, 0L)
+                                c.play()
+                            }
+                        }
+                    },
+                    onOpenMenu = {
+                        menuFromQueue = false
+                        menuFromPlayer = true
+                        songMenuOrigin = null
+                        songMenuAnchor = MenuAnchor.consume()
+                        songActions = song
+                        if (!menusSolid(AppSettings.reduceDynamicBlur.value) && !playerLiveCanvas) playerBackdrop.capture()
+                    },
+                    onOpenArtist = {
+                        val name = displayedSong.artist
+                        val id = displayedSong.artistId
+                        dismissPlayer()
+                        if (id != null) {
+                            viewModel.openDetail(id, name, context.getString(R.string.artist), null, BrowseType.ARTIST)
+                        } else {
+                            scope.launch {
+                                val found = YtMusicRepository.findArtistPageId(name).getOrNull()
+                                if (found != null) {
+                                    viewModel.openDetail(found, name, context.getString(R.string.artist), null, BrowseType.ARTIST)
+                                } else {
+                                    Toast.makeText(context, context.getString(R.string.couldnt_find, name), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    },
+                    onDismiss = { dismissPlayer() },
+                    accountName = account?.name,
+                ),
+            )
+        } else NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
             accountName = account?.name,
@@ -2860,7 +3093,7 @@ private fun TuneTableApp(
                 songMenuOrigin = LongPressOrigin.consume()
                 songMenuAnchor = MenuAnchor.consume()
                 songActions = queueSong
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (!menusSolid(AppSettings.reduceDynamicBlur.value) && !playerLiveCanvas) playerBackdrop.capture()
             },
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
@@ -2873,7 +3106,7 @@ private fun TuneTableApp(
                 songActions = song
                 // Taken on the frame the menu opens on, which is long anyway,
                 // rather than on one of its spring's.
-                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+                if (!menusSolid(AppSettings.reduceDynamicBlur.value) && !playerLiveCanvas) playerBackdrop.capture()
             },
             // Pushed over whatever page is under the player, so back from it
             // returns there.
@@ -3022,7 +3255,24 @@ private fun TuneTableApp(
             // player starts to come down and this draws again.
             .drawWithContent {
                 if (!coveredByPlayer) drawContent()
-            },
+            }
+            // Panorama's idle screen: every touch anywhere, seen before anything
+            // takes it and never consumed, resets the minute.
+            .then(
+                if (panoramaOn && panoramaIdleEnabled) {
+                    Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                panoramaLastTouch = System.currentTimeMillis()
+                                panoramaIdle = false
+                            }
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         // A pushed page replaces the tab content but leaves the tab bar and
         // mini player in place.
@@ -3064,6 +3314,28 @@ private fun TuneTableApp(
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                // Panorama: the cover behind the pages, and on Home the song's name
+                // drifting behind it, under everything the pages draw.
+                IsolatedBox {
+                if (panoramaOn) {
+                    val coverBehind by AppSettings.panoramaCoverBehind.collectAsStateWithLifecycle()
+                    val driftingTitle by AppSettings.panoramaDriftingTitle.collectAsStateWithLifecycle()
+                    if (coverBehind) {
+                        com.darkvoidz.tunetable.ui.panorama.PanoramaCoverBackdrop(
+                            song = player.song,
+                            page = selectedTab,
+                            pages = tabs.size,
+                            drag = panoramaDrag,
+                            motion = !reducePlayerMotion,
+                        )
+                    }
+                    if (driftingTitle && !reducePlayerMotion && player.isPlaying &&
+                        selectedTab == TAB_HOME && visibleEntry == null && detail == null
+                    ) {
+                        com.darkvoidz.tunetable.ui.panorama.PanoramaDriftingTitle(player.song)
+                    }
+                }
+                }
                 // How deep the stack is, against the last time it was looked at:
                 // shallower means back, which slides the other way.
                 val navDepth = navigator.entries.size + detailStack.size
@@ -3071,6 +3343,22 @@ private fun TuneTableApp(
                 val goingBack = navDepth < lastNavDepth.intValue
                 SideEffect { lastNavDepth.intValue = navDepth }
                 val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+                // Panorama turns a page in on its left edge, the turnstile, for every
+                // change but a swap between main pages (and the Library's Show all, which
+                // is still the Library), which slide. Worked out here, against the page
+                // that was showing, since the page itself only knows it is coming or going.
+                val shownNow: AppDestination = when {
+                    visibleEntry != null -> AppDestination.Route(visibleEntry)
+                    detail != null -> AppDestination.Release(detail.browseId)
+                    else -> AppDestination.Tab(selectedTab)
+                }
+                val shownBefore = remember { mutableStateOf(shownNow) }
+                fun AppDestination.slidesAsTab() = this is AppDestination.Tab ||
+                    (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
+                val panoramaTurn = remember(shownNow.key) {
+                    panoramaOn && !reduceMotion && !(shownBefore.value.slidesAsTab() && shownNow.slidesAsTab())
+                }
+                SideEffect { shownBefore.value = shownNow }
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3109,8 +3397,28 @@ private fun TuneTableApp(
                             (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                         val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
                             (target.isShowAll() && initial == libraryTab)
-                        if (tabSwap || libraryShowAllSwap) {
+                        if (panoramaOn && tabSwap && !reduceMotion) {
+                            // Panorama: the new page slides in from the side it was
+                            // swiped from, with the words above it, as Zune's pivots did.
+                            val from = (initial as AppDestination.Tab).index
+                            val to = (target as AppDestination.Tab).index
+                            val n = tabs.size
+                            val dir = if (((to - from + n) % n) <= n / 2) 1 else -1
+                            (
+                                slideInHorizontally(tween(420, easing = PanoramaEase)) { dir * it / 3 } +
+                                    fadeIn(tween(260, delayMillis = 40))
+                                ) togetherWith (
+                                slideOutHorizontally(tween(260, easing = PanoramaEase)) { -dir * it / 6 } +
+                                    fadeOut(tween(110))
+                                )
+                        } else if (tabSwap || libraryShowAllSwap) {
                             EnterTransition.None togetherWith ExitTransition.None
+                        } else if (panoramaOn && !reduceMotion) {
+                            // Panorama's turnstile: the page swings in on its left edge
+                            // (the swing itself is drawn in the page, see
+                            // [panoramaTurnstile]); here only its fade.
+                            fadeIn(tween(PANORAMA_TURN_MS, easing = PanoramaEase)) togetherWith
+                                fadeOut(tween(PANORAMA_TURN_MS * 2 / 3))
                         } else if (reduceMotion) {
                             fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         } else {
@@ -3137,6 +3445,22 @@ private fun TuneTableApp(
                         // samples, so the blur carries it rather than a band
                         // of black. Pages paint no background of their own.
                         .accentGlow(dark = MaterialTheme.colorScheme.background.luminance() < 0.5f)
+                        // Panorama's colour, from the song or the accent, behind its pages.
+                        .then(if (panoramaOn) Modifier.panoramaWash { panoramaColour } else Modifier)
+                        // Panorama, getting around by swiping: a sideways swipe on a main
+                        // page goes to the next one or the one before.
+                        .panoramaSwipe(panoramaRoot && !panoramaTabBar, panoramaDrag, panoramaStep)
+                        // The page follows the finger a little way, the words above all the way.
+                        .then(
+                            if (panoramaRoot && !panoramaTabBar) {
+                                Modifier.graphicsLayer { translationX = panoramaDrag.offset * 0.35f }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        // How far a pushed page has scrolled, from whatever list it
+                        // draws: its big Panorama title rides up by it.
+                        .then(if (panoramaPage) Modifier.nestedScroll(panoramaPageScroll) else Modifier)
                         .then(
                             if (glassActive) {
                                 Modifier
@@ -3228,6 +3552,24 @@ private fun TuneTableApp(
                                     contentPadding = listPadding,
                                 )
                             }
+                        } else if (pageRoute == AppRoute.VinylSound) {
+                            VinylSoundPage(contentPadding = listPadding)
+                        } else if (pageRoute == AppRoute.Crate || pageRoute == AppRoute.Shelf) {
+                            RecordRoomRoute(
+                                viewModel = viewModel,
+                                crate = pageRoute == AppRoute.Crate,
+                                crateItems = crateItems,
+                                nowPlaying = player.song,
+                                isPlaying = player.isPlaying,
+                                onTogglePause = togglePlayPause,
+                                onOpen = { id, title, subtitle, art, type ->
+                                    viewModel.openDetail(id, title, subtitle, art, type)
+                                },
+                                onPlay = { target ->
+                                    withBrowseSongs(target) { songs -> if (songs.isNotEmpty()) play(songs, 0) }
+                                },
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute == AppRoute.Moods) {
                             MoodGridPage(
                                 gridState = moodsGridState,
@@ -3261,6 +3603,7 @@ private fun TuneTableApp(
                                 contentPadding = listPadding,
                                 listState = replayListState,
                                 landingPage = replayLandingPage,
+                                onSaveAsPlaylist = { saveReplayAsPlaylist(viewModel, replay, replayLabel, context, showQueueNotice) },
                             )
                         } else if (pageRoute == AppRoute.Spotify) {
                             SpotifyLibraryScreen(
@@ -3282,7 +3625,7 @@ private fun TuneTableApp(
                                 song = player.song,
                                 positionMs = player.position.positionMs,
                                 durationMs = player.durationMs,
-                                onOpenLogin = { showDiscordLogin = true },
+                                onOpenLogin = { com.darkvoidz.tunetable.data.discord.DiscordOAuth.start(context) },
                                 onOpenDialog = { discordDialog = it },
                                 contentPadding = listPadding,
                             )
@@ -3386,6 +3729,7 @@ private fun TuneTableApp(
                                 onSignOut = { viewModel.signOut() },
                                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                                 onEqualizer = { navigator.push(AppRoute.Equalizer) },
+                                onVinylSound = { navigator.push(AppRoute.VinylSound) },
                                 onOpenReplay = {
                                     replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
@@ -3557,6 +3901,7 @@ private fun TuneTableApp(
                                         playDetailSongs(songs, 0)
                                     }
                                 },
+                                onTogglePause = togglePlayPause,
                                 onShuffle = { songs ->
                                     if (songs.isNotEmpty()) {
                                         // Shuffle goes on first so the queue is built shuffled
@@ -3651,7 +3996,7 @@ private fun TuneTableApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeScreen(
-                                state = visibleHomeState,
+                                state = panoramaHomeState,
                                 listState = homeListState,
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
@@ -3712,11 +4057,16 @@ private fun TuneTableApp(
                                         selectedTab = TAB_LIBRARY
                                     }
                                 },
-                                // Jump back in: the album or playlist the latest song
-                                // was played from, opened as the player's caption does.
-                                jumpBackIn = player.song
-                                    ?.takeIf { it.playbackSourceType == PlaybackSourceType.BROWSE && it.playbackSourceId != null }
-                                    ?.let { JumpBackIn(it.playbackSource ?: it.albumName ?: it.title, it.thumbnailUrl) },
+                                // Jump back in: on Your shelf while Home has the record
+                                // cards, here on Home otherwise — see [homeJumpBackIn].
+                                jumpBackIn = homeJumpBackIn(player.song),
+                                recordRoom = {
+                                    RecordRoomCards(
+                                        onOpenCrate = { navigator.push(AppRoute.Crate) },
+                                        onOpenShelf = { navigator.push(AppRoute.Shelf) },
+                                        crateArt = crateItems.map { it.thumbnailUrl },
+                                    )
+                                },
                                 onJumpBackIn = {
                                     player.song?.playbackSourceId?.let { id ->
                                         viewModel.closeMoodGenre()
@@ -3921,7 +4271,12 @@ private fun TuneTableApp(
                                 // gap below it: the field is in the bar (see the bar's
                                 // accessory), so what comes next is the field's own
                                 // suggestions and filters, and a gap reads as a break.
-                                topPadding = topBarHeight() + 4.dp,
+                                // Panorama: below the field, which sits under the big "search" word.
+                                topPadding = if (panoramaRoot) {
+                                    panoramaHeaderTop + PANORAMA_HEADER_HEIGHT + 10.dp
+                                } else {
+                                    topBarHeight() + 4.dp
+                                },
                                 showField = false,
                                 // The settings page's own two-state selector, so the
                                 // app has one look for "pick one of these".
@@ -4044,12 +4399,53 @@ private fun TuneTableApp(
                     // the background, or this page on its way out: each frame of
                     // them redraws the page under the glass, for nobody.
                     val barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible
-                    CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
-                        if (destination is AppDestination.Tab) {
-                            pageContent()
-                        } else {
-                            pageKeysSeen += key
-                            pageStates.SaveableStateProvider(key, pageContent)
+                    // Panorama's turnstile: in from a quarter turn on the left edge, out
+                    // turning away on it. Nothing turns for a swap between main pages.
+                    val turning = panoramaTurn
+                    // Only while it turns: this animation is part of the page's own
+                    // enter/exit, so running it on a change that should be instant
+                    // (a swap between main pages, the Library's Show all, any change
+                    // outside Panorama) kept the page going out drawn under the one
+                    // coming in for the whole of it.
+                    val swing by transition.animateFloat(
+                        transitionSpec = {
+                            if (turning) tween(PANORAMA_TURN_MS, easing = PanoramaEase) else snap()
+                        },
+                        label = "turnstile",
+                    ) { state ->
+                        when (state) {
+                            EnterExitState.PreEnter -> if (turning) -1f else 0f
+                            EnterExitState.Visible -> 0f
+                            EnterExitState.PostExit -> if (turning) 1f else 0f
+                        }
+                    }
+                    // When this page came up, for the rows that feather in under Panorama.
+                    val pageAt = remember(key) { System.nanoTime() }
+                    CompositionLocalProvider(
+                        LocalPlayingBarsMotion provides barsMotion,
+                        LocalPanoramaPageAt provides pageAt,
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .then(
+                                    if (turning) {
+                                        Modifier.graphicsLayer {
+                                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                                            cameraDistance = 14f * density
+                                            rotationY = swing * PANORAMA_TURN_DEGREES
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
+                            if (destination is AppDestination.Tab) {
+                                pageContent()
+                            } else {
+                                pageKeysSeen += key
+                                pageStates.SaveableStateProvider(key, pageContent)
+                            }
                         }
                     }
                 }
@@ -4057,11 +4453,8 @@ private fun TuneTableApp(
                 // The top-bar footprint is transparent on every page so the
                 // shared app-level gradient is continuous; its controls float
                 // as separate circles in both the glass and blur materials.
-                val isDetailVisible = detail != null &&
-                    (detail.type == BrowseType.ALBUM ||
-                        detail.type == BrowseType.PLAYLIST ||
-                        detail.type == BrowseType.ARTIST) &&
-                    !isLocalDetail
+                IsolatedBox {
+                val isDetailVisible = detail.hasArtworkPage() && !isLocalDetail
                 val chromePageColor = if (isDetailVisible) {
                     detailPalette.background
                 } else {
@@ -4124,37 +4517,113 @@ private fun TuneTableApp(
                     )
                 }
 
-                FrostedTopBar(
-                    leadingMark = homeHeadingVisible,
-                    title = when (route) {
-                        AppRoute.Spotify -> stringResource(R.string.spotify)
-                        AppRoute.Downloads -> stringResource(R.string.downloads)
-                        AppRoute.Discord -> "Discord"
-                        AppRoute.History -> stringResource(R.string.history)
-                        is AppRoute.LibraryShowAll -> route.shelf.title
-                        is AppRoute.ArtistShelf -> route.shelf.title
-                        AppRoute.Moods -> stringResource(R.string.find_your_mood)
-                        AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
-                        AppRoute.Sources -> stringResource(R.string.sources)
-                        AppRoute.ListenTogether -> stringResource(R.string.listen_together)
-                        AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
-                        AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
-                        AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
-                        AppRoute.Equalizer -> stringResource(R.string.equalizer)
-                        AppRoute.Settings -> stringResource(R.string.settings)
-                        is AppRoute.SettingsSection -> stringResource(route.category.title)
-                        is AppRoute.SettingsChoice -> stringResource(route.choice.title)
-                        AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
-                        AppRoute.Replay -> stringResource(R.string.replay)
-                        null -> when {
-                            detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
-                            detail != null -> detail.title
-                            selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                            else -> tabs[selectedTab].let {
-                                if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+                val barTitle = when (route) {
+                    AppRoute.Spotify -> stringResource(R.string.spotify)
+                    AppRoute.Downloads -> stringResource(R.string.downloads)
+                    AppRoute.Discord -> "Discord"
+                    AppRoute.History -> stringResource(R.string.history)
+                    AppRoute.Crate -> stringResource(R.string.crate_digging)
+                    AppRoute.VinylSound -> stringResource(R.string.vinyl_sound)
+                    AppRoute.Shelf -> stringResource(R.string.record_shelf)
+                    is AppRoute.LibraryShowAll -> route.shelf.title
+                    is AppRoute.ArtistShelf -> route.shelf.title
+                    AppRoute.Moods -> stringResource(R.string.find_your_mood)
+                    AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+                    AppRoute.Sources -> stringResource(R.string.sources)
+                    AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+                    AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
+                    AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
+                    AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
+                    AppRoute.Equalizer -> stringResource(R.string.equalizer)
+                    AppRoute.Settings -> stringResource(R.string.settings)
+                    is AppRoute.SettingsSection -> stringResource(route.category.title)
+                    is AppRoute.SettingsChoice -> stringResource(route.choice.title)
+                    AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+                    AppRoute.Replay -> stringResource(R.string.replay)
+                    null -> when {
+                        detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
+                        detail != null -> detail.title
+                        selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
+                        // Panorama's main pages have their name up top, huge, already.
+                        panoramaOn -> ""
+                        else -> tabs[selectedTab].let {
+                            if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+                        }
+                    }
+                }
+
+                // Panorama: the page's name huge at the top, and with swiping, the others
+                // after it. It rides up and fades as the page scrolls, giving the page back.
+                if (panoramaRoot) {
+                    val headerPx = with(LocalDensity.current) { PANORAMA_HEADER_HEIGHT.toPx() }
+                    // Search's switcher sits at a fixed height under the word, so
+                    // there the word stays put rather than leaving a gap.
+                    val headerFades = selectedTab != TAB_SEARCH
+                    val headerGone by remember(currentListState, headerPx, headerFades) {
+                        derivedStateOf {
+                            if (!headerFades) {
+                                0f
+                            } else if (currentListState.firstVisibleItemIndex > 0) {
+                                1f
+                            } else {
+                                (currentListState.firstVisibleItemScrollOffset / headerPx).coerceIn(0f, 1f)
                             }
                         }
-                    },
+                    }
+                    PanoramaHeader(
+                        words = tabs.map { it.label },
+                        selected = selectedTab,
+                        pivot = !panoramaTabBar,
+                        motion = !reducePlayerMotion,
+                        onSelect = { index ->
+                            if (index != selectedTab) {
+                                selectedTab = index
+                                navBarScroll.expand()
+                            } else {
+                                // The page's own word: every page's name, to jump straight to one.
+                                panoramaJumpOpen = true
+                            }
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            // At the top on every tab: on Search the field comes under it (#10).
+                            .padding(top = statusTop)
+                            // The words themselves can be swiped, and they follow the finger.
+                            .panoramaSwipe(!panoramaTabBar, panoramaDrag, panoramaStep)
+                            .graphicsLayer {
+                                translationY = -headerGone * headerPx * 0.6f
+                                translationX = if (panoramaTabBar) 0f else panoramaDrag.offset
+                                alpha = 1f - headerGone
+                            },
+                    )
+                }
+
+                // A pushed page's name, the same big thin word, riding up as its list scrolls.
+                if (panoramaPage) {
+                    val titlePx = with(LocalDensity.current) { PANORAMA_HEADER_HEIGHT.toPx() }
+                    val titleGone by remember(panoramaPageScrolled, titlePx) {
+                        derivedStateOf { (panoramaPageScrolled.floatValue / titlePx).coerceIn(0f, 1f) }
+                    }
+                    PanoramaHeader(
+                        words = listOf(barTitle),
+                        selected = 0,
+                        pivot = false,
+                        motion = false,
+                        onSelect = {},
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = topBarHeight())
+                            .panoramaFeather()
+                            .graphicsLayer {
+                                translationY = -titleGone * titlePx * 0.6f
+                                alpha = 1f - titleGone
+                            },
+                    )
+                }
+
+                FrostedTopBar(
+                    leadingMark = homeHeadingVisible && !panoramaOn,
+                    title = barTitle,
                     // Every page, in either material, uses separated floating
                     // circles over the shared gradient — no full-width pane.
                     transparentBackdrop = true,
@@ -4183,7 +4652,16 @@ private fun TuneTableApp(
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    // Panorama's Search: the bar, and the field in it, under the big words.
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .then(
+                            if (panoramaRoot && selectedTab == TAB_SEARCH) {
+                                Modifier.offset(y = PANORAMA_HEADER_HEIGHT)
+                            } else {
+                                Modifier
+                            },
+                        ),
                     // Only on the Search tab itself, not on anything pushed over it.
                     accessory = if (
                         selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
@@ -4300,7 +4778,7 @@ private fun TuneTableApp(
                             // Left of the account photo, and only on Library itself:
                             // a history is a record of what was played, which reads
                             // as that tab's business rather than every tab's.
-                            if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
+                            if (route == null && detail == null && selectedTab == TAB_LIBRARY && !panoramaRoot) {
                                 IconButton(
                                     onClick = {
                                         navigator.push(AppRoute.History)
@@ -4459,7 +4937,8 @@ private fun TuneTableApp(
                             // Not on a release page, whose pill already carries
                             // three of its own controls — Apple Music leaves the
                             // profile off its album pages too.
-                            if (!isReleaseDetail) TopBarAccountButton(
+                            // Panorama keeps only its words up top, on every page: "you" is in the jump list.
+                            if (!isReleaseDetail && !panoramaOn) TopBarAccountButton(
                                 account = account,
                                 onClick = {
                                     if (signedIn) {
@@ -4483,9 +4962,11 @@ private fun TuneTableApp(
                     pageColor = chromePageColor,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                }
 
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
+                IsolatedBox {
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
                 // How much of that height the bars give up while folded: the
                 // mini player drops into the tab's row, leaving its own row
@@ -4532,7 +5013,48 @@ private fun TuneTableApp(
                 }
 
                 val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
-                if (glassActive) Column(
+                if (panoramaOn) Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                ) {
+                    // Panorama: a flat mini player the width of the screen, and the text
+                    // tab bar under it when getting around by tapping.
+                    QueueActionNoticeHost(queueNotice)
+                    player.song?.let { song ->
+                        PanoramaMiniPlayer(
+                            song = song,
+                            isPlaying = player.isPlaying,
+                            isLoading = playPauseBusy,
+                            progress = {
+                                val duration = player.durationMs
+                                if (duration > 0L) player.position.positionMs.toFloat() / duration else 0f
+                            },
+                            onPlayPause = {
+                                if (controlsLocked) showHostOnlyNotice() else togglePlayPause()
+                            },
+                            onNext = { if (controlsLocked) showHostOnlyNotice() else controller?.seekToNextMediaItem() },
+                            onPrevious = { if (controlsLocked) showHostOnlyNotice() else controller?.seekToPrevious() },
+                            onExpand = if (reducePlayerMotion) {
+                                { showNowPlaying = true }
+                            } else {
+                                playerSheetMotion::open
+                            },
+                            bottomInset = !panoramaTabBar,
+                        )
+                    }
+                    if (panoramaTabBar) {
+                        PanoramaTabBar(
+                            words = tabs.map { it.label },
+                            selected = selectedTab,
+                            onSelect = onTabSelected,
+                            onActiveTap = onActiveTabTap,
+                        )
+                    } else if (player.song == null) {
+                        Spacer(Modifier.navigationBarsPadding())
+                    }
+                } else if (glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -4580,7 +5102,7 @@ private fun TuneTableApp(
                         // width and keep the shared left and right edge they have
                         // on a phone. Before fillMaxWidth, so the fill has
                         // already been bounded by the time it is applied.
-                        .widthIn(max = FLOATING_BAR_MAX_WIDTH)
+                        .widthIn(max = if (sideBars) FLOATING_BARS_SIDE_BY_SIDE_MAX_WIDTH else FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -4639,10 +5161,11 @@ private fun TuneTableApp(
                                 val duration = player.durationMs
                                 if (duration > 0L) player.position.positionMs.toFloat() / duration else 0f
                             },
-                            compact = barFold,
+                            compact = if (sideBars) SIDE_BY_SIDE_COMPACT else barFold,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .layout { measurable, constraints ->
+                                    if (sideBars) return@layout sideBySideMini(measurable, constraints, tabBarWidth.intValue)
                                     val f = barFold().coerceIn(0f, 1f)
                                     val full = constraints.maxWidth
                                     val gap = 8.dp.roundToPx()
@@ -4666,6 +5189,7 @@ private fun TuneTableApp(
                         )
                         Spacer(Modifier.height(8.dp))
                     }
+                    val wideTabBar by AppSettings.wideTabBar.collectAsStateWithLifecycle()
                     FloatingBottomBar(
                         tabs = tabs,
                         selectedIndex = selectedTab,
@@ -4675,6 +5199,9 @@ private fun TuneTableApp(
                         collapsed = navBarScroll.isInline,
                         fold = barFold,
                         onExpand = navBarScroll::expand,
+                        // As wide as the mini player, if asked for; never in
+                        // landscape, where the bar sits beside the mini player.
+                        wide = wideTabBar && !sideBars,
                         // Centred while open, gliding to the bottom-left corner
                         // as it folds.
                         modifier = Modifier
@@ -4684,12 +5211,14 @@ private fun TuneTableApp(
                                 val full = constraints.maxWidth
                                 val centred = (full - placeable.width) / 2
                                 val corner = BAR_GUTTER.roundToPx()
-                                val f = barFold().coerceIn(0f, 1f)
+                                val f = if (sideBars) 1f else barFold().coerceIn(0f, 1f)
+                                tabBarWidth.intValue = placeable.width
                                 layout(full, placeable.height) {
                                     placeable.place((centred + (corner - centred) * f).roundToInt(), 0)
                                 }
                             },
                     )
+                }
                 }
             }
 
@@ -4706,7 +5235,7 @@ private fun TuneTableApp(
                 (songActions != null && songMenuOrigin == null && !(menuFromPlayer && playerRaised)) ||
                     (browseActions != null && browseMenuOrigin == null && !browseRenameInSheet)
             LaunchedEffect(pageMenuUp, reduceDynamicBlur) {
-                if (pageMenuUp && !reduceDynamicBlur && isGlassSupported()) {
+                if (pageMenuUp && !menusSolid(reduceDynamicBlur) && isGlassSupported()) {
                     pageBackdrop.capture()
                 } else {
                     delay(SNAPSHOT_RELEASE_DELAY_MS)
@@ -5001,6 +5530,7 @@ private fun TuneTableApp(
                 // looked up as the menu opens — see `needsLinks` above.
                 resolvingLinks = if (fromPlayer && !fromQueue) linksLoading else needsLinks && menuLinksLoading,
                 showSleepTimer = fromPlayer && !fromQueue,
+                onOpenAudioPipeline = if (fromPlayer && !fromQueue) ({ songActions = null; com.darkvoidz.tunetable.ui.player.PlayerRequests.openAudioPipeline() }) else null,
                 // Offered for every playing track with a YouTube upload
                 // behind it, not only for one an upgrade visibly swapped:
                 // a source ranked above YouTube can be playing its own
@@ -5064,7 +5594,16 @@ private fun TuneTableApp(
                 // this row to build a link from — SongActionsMenu already
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
-                onShare = share.takeIf { song.videoId.isNotBlank() },
+                // From the player in Turntable mode, Share is the "Now
+                // spinning" picture, which every song has — a device file
+                // included; the sheet keeps the link one tap away. Elsewhere,
+                // or with Turntable mode off, it is still the link.
+                onShare = if (NowSpinningShare.offeredFor(fromPlayer && !fromQueue)) {
+                    { songActions = null; NowSpinningShare.open(song) }
+                } else {
+                    share.takeIf { song.videoId.isNotBlank() }
+                },
+                shareIsPicture = NowSpinningShare.offeredFor(fromPlayer && !fromQueue),
                 onCopyLog = if (fromPlayer && !fromQueue) {
                     {
                         songActions = null
@@ -5093,6 +5632,7 @@ private fun TuneTableApp(
                     {
                         songActions = null
                         showLyricsOffset = true
+                        com.darkvoidz.tunetable.ui.player.PlayerRequests.openLyricsOffset()
                     }
                 } else {
                     null
@@ -5109,6 +5649,7 @@ private fun TuneTableApp(
                 },
             )
         }
+        Isolated {
         // ---- Now Playing ----
         if (playerRaised) {
             // What rememberModalBottomSheetState builds, but able to start open,
@@ -5241,7 +5782,7 @@ private fun TuneTableApp(
                     // is opaque then.
                     val playerMenuUp = songActions != null && songMenuOrigin == null && menuFromPlayer
                     LaunchedEffect(playerMenuUp, reduceDynamicBlur) {
-                        if (!playerMenuUp || reduceDynamicBlur) {
+                        if (!playerMenuUp || menusSolid(reduceDynamicBlur)) {
                             delay(SNAPSHOT_RELEASE_DELAY_MS)
                             playerBackdrop.release()
                         }
@@ -5289,7 +5830,9 @@ private fun TuneTableApp(
                 }
             }
         }
+        }
 
+        Isolated {
         // ---- Replay stories ----
         // Mounted out here rather than inside the pane above, because a story
         // covers the window: on a tablet the page is only the left half of the
@@ -5309,6 +5852,9 @@ private fun TuneTableApp(
                 )
             }
         }
+
+        // ---- Share what's spinning ----
+        NowSpinningShareHost()
 
         // ---- Share the Replay ----
         if (showReplayShare) {
@@ -5339,7 +5885,10 @@ private fun TuneTableApp(
             year = replayYear,
             open = yearStoryOpen,
             onClose = { yearStoryOpen = false },
+            onSave = { year, done -> saveYearAsPlaylist(viewModel, year, replayLabel, done) },
+            onOpenPlaylist = { id, title -> viewModel.openDetail(id, title, "", null) },
         )
+        }
 
         // ---- Track menu ----
         // In a recompose scope of its own: whether a menu is up is read in
@@ -5398,6 +5947,7 @@ private fun TuneTableApp(
             }
         }
 
+        Isolated {
         queuePlaylistSongs?.let { targets ->
             val completion = queuePlaylistCompletion
             val finish: (Boolean) -> Unit = { completed ->
@@ -5549,6 +6099,7 @@ private fun TuneTableApp(
                 showNotice = showQueueNotice,
                 onDismiss = { showSpotifyImportDialog = false },
             )
+        }
         }
 
         // ---- Album / playlist actions ----
@@ -5856,6 +6407,7 @@ private fun TuneTableApp(
             }
         }
 
+        Isolated {
         // ---- Welcome (once; under the sign-in WebView it can open) ----
         // There from the first frame, so no way in; on the way out it drops
         // like a dismissed sheet onto the app it was standing in front of.
@@ -5968,7 +6520,12 @@ private fun TuneTableApp(
                 }
             }
         }
+        }
 
+        // The dialogs from here to the sign-in pages, in a function of their own:
+        // TuneTableApp sits at the JVM's size limit for one method, and code
+        // inside an Isolated block is compiled apart from it.
+        Isolated {
         // ---- Update available (once per launch; held until the welcome is done) ----
         if (showUpdateDialog && onboardingComplete) {
             updateNotice?.let { update ->
@@ -6251,44 +6808,11 @@ private fun TuneTableApp(
                 onDismiss = { answer(com.darkvoidz.tunetable.data.webdav.WebDavUploads.Choice.SKIP) },
             )
         }
-
-        // ---- Discord sign-in (full screen WebView) ----
-        if (showDiscordLogin) {
-            BackHandler { showDiscordLogin = false }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { showDiscordLogin = false }) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        Text(
-                            "Sign in to Discord",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    DiscordLoginScreen(
-                        onTokenCaptured = { token ->
-                            AppSettings.setDiscordToken(token)
-                            showDiscordLogin = false
-                        },
-                    )
-                }
-            }
         }
 
+        Isolated {
         // ---- Spotify sign-in (full screen WebView) ----
-        // Out here with Discord's rather than on the Spotify page itself: see
+        // Out here rather than on the Spotify page itself: see
         // SpotifyLoginScreen for what the blurred content tree does to a WebView.
         if (showSpotifyLogin) {
             BackHandler { showSpotifyLogin = false }
@@ -6472,6 +6996,55 @@ private fun TuneTableApp(
             )
         }
 
+        // Panorama's jump list (tap the page's own big word) and idle screen, over everything.
+        if (panoramaOn && panoramaJumpOpen) {
+            com.darkvoidz.tunetable.ui.panorama.PanoramaJumpList(
+                words = tabs.map { it.label },
+                selected = selectedTab,
+                motion = !reducePlayerMotion,
+                accountName = account?.name,
+                accountPhoto = account?.thumbnailUrl,
+                onPick = { index ->
+                    panoramaJumpOpen = false
+                    if (index != selectedTab) {
+                        selectedTab = index
+                        navBarScroll.expand()
+                    }
+                },
+                onAccount = {
+                    panoramaJumpOpen = false
+                    if (signedIn) {
+                        viewModel.loadChannels()
+                        showAccountSelector = true
+                    } else navigator.push(AppRoute.Settings)
+                },
+                onHistory = {
+                    panoramaJumpOpen = false
+                    navigator.push(AppRoute.History)
+                    viewModel.loadHistory()
+                },
+                onSettings = {
+                    panoramaJumpOpen = false
+                    navigator.push(AppRoute.Settings)
+                },
+                onDismiss = { panoramaJumpOpen = false },
+            )
+        }
+        val idleSong = player.song
+        if (panoramaOn && panoramaIdle && idleSong != null) {
+            com.darkvoidz.tunetable.ui.panorama.PanoramaIdleScreen(
+                song = idleSong,
+                progress = {
+                    val duration = player.durationMs
+                    if (duration > 0L) player.position.positionMs.toFloat() / duration else 0f
+                },
+                onDismiss = {
+                    panoramaIdle = false
+                    panoramaLastTouch = System.currentTimeMillis()
+                },
+            )
+        }
+        }
     }
 }
 
@@ -6621,7 +7194,7 @@ private fun FrostedMenuPanel(
                 .width(IntrinsicSize.Max)
                 .clip(shape)
                 .then(
-                    if (reduceDynamicBlur) {
+                    if (menusSolid(reduceDynamicBlur)) {
                         Modifier.background(MaterialTheme.colorScheme.surface)
                     } else {
                         Modifier.optimizedHazeEffect(
@@ -6696,6 +7269,15 @@ private fun SongSort.localizedLabel(): String = when (this) {
  * every other release page gets. See [Downloads.PLAYLIST_PREFIX] and
  * [LocalGroups.PREFIX] for why they share a namespace at all.
  */
+/**
+ * A page drawn with its artwork under the top bar — every release page: an
+ * album, a playlist, an artist, and the rest that open the same way (the
+ * library's own artist pages, a group from the phone's music). Their photo is
+ * there to be seen, so the top blur waits until it has scrolled away. Device
+ * folders, which have none, are kept out by the caller.
+ */
+private fun com.darkvoidz.tunetable.data.model.DetailPage?.hasArtworkPage(): Boolean = this != null
+
 private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
@@ -6767,6 +7349,10 @@ private const val PLAYER_SCRIM_ALPHA = 0.32f
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()
 
+/** [Isolated] for a block that places itself in the [BoxScope] it is written in. */
+@Composable
+private fun BoxScope.IsolatedBox(content: @Composable BoxScope.() -> Unit) = content()
+
 /** Longer than the ⋯ menu's exit, so its panel keeps its frost on the way out. */
 private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 
@@ -6787,6 +7373,9 @@ private object PlayerSheetShape : Shape {
 }
 
 private const val TAB_HOME = 0
+/** Panorama's turnstile: how long a page takes to turn in, and how far round it starts. */
+private const val PANORAMA_TURN_MS = 380
+private const val PANORAMA_TURN_DEGREES = 72f
 private const val TAB_EXPLORE = 1
 private const val TAB_RADIO = 2
 private const val TAB_LIBRARY = 3
@@ -6841,6 +7430,159 @@ private suspend fun LazyListState.scrollToTopEased() {
 /** Safely converts a nullable Float to non-null, defaulting to 0f for null. */
 private fun Float?.orZero(): Float = this ?: 0f
 
+
+/** How wide the bars may run sideways, with the tabs and the mini player in one row. */
+private val FLOATING_BARS_SIDE_BY_SIDE_MAX_WIDTH = 760.dp
+
+/** Sideways, the mini player is drawn at the tab pill's height. */
+private val SIDE_BY_SIDE_COMPACT: () -> Float = { 1f }
+
+/**
+ * Sideways, the mini player beside the open tabs rather than above them: the
+ * rest of the row after the tabs and a gap, level with the tab pill, and
+ * taking no height of its own in the column.
+ */
+private fun androidx.compose.ui.layout.MeasureScope.sideBySideMini(
+    measurable: androidx.compose.ui.layout.Measurable,
+    constraints: androidx.compose.ui.unit.Constraints,
+    tabsWidth: Int,
+): androidx.compose.ui.layout.MeasureResult {
+    val full = constraints.maxWidth
+    val gap = 8.dp.roundToPx()
+    val width = (full - tabsWidth - gap).coerceAtLeast(full / 3)
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 0))
+    val pill = FLOATING_TAB_PILL_HEIGHT.roundToPx()
+    // The column puts an 8dp gap, then the tab pill, under this.
+    return layout(full, 0) { placeable.place(full - width, gap + (pill - placeable.height) / 2) }
+}
+
+/**
+ * Sideways there is no height for the mini player above the tabs: the two
+ * sit side by side in one row, the tabs open, and scrolling no longer folds
+ * or unfolds them.
+ */
+@Composable
+private fun SideBySideBarsInLandscape(
+    landscape: Boolean,
+    bars: com.darkvoidz.tunetable.ui.components.floatingtabbar.FloatingTabBarScrollConnection,
+) {
+    LaunchedEffect(landscape) {
+        bars.locked = landscape
+        if (landscape) bars.expand()
+    }
+}
+
+/** How much the bars along the bottom take above the navigation bar, on Crate digging. */
+private val CRATE_BARS_WITH_PLAYER = 88.dp
+private val CRATE_BARS = 76.dp
+
+/**
+ * Crate digging's and Your shelf's pages, set up out here rather than inline in
+ * [TuneTableApp], whose body is already at the JVM's limit for one method.
+ */
+@Composable
+private fun RecordRoomRoute(
+    viewModel: MainViewModel,
+    crate: Boolean,
+    crateItems: List<ShelfItem>,
+    nowPlaying: Song?,
+    isPlaying: Boolean,
+    onTogglePause: () -> Unit,
+    onOpen: (id: String, title: String, subtitle: String, art: String?, type: BrowseType) -> Unit,
+    onPlay: (BrowseTarget) -> Unit,
+    contentPadding: PaddingValues,
+) {
+    if (crate) {
+        val releaseLibrary by viewModel.releaseLibrary.collectAsStateWithLifecycle()
+        CrateDiggingPage(
+            items = crateItems,
+            saved = { id -> releaseLibrary[id]?.saved },
+            onLoadSaved = viewModel::loadReleaseLibrary,
+            onToggleSaved = viewModel::toggleReleaseLibrary,
+            playingFrom = nowPlaying?.playbackSourceId,
+            onRefreshForYou = viewModel::loadHome,
+            onOpen = { item ->
+                item.browseId?.let { id -> onOpen(id, item.title, item.subtitle, item.thumbnailUrl, MainViewModel.browseTypeOf(id)) }
+            },
+            onPlay = { item ->
+                item.browseId?.let { id ->
+                    onPlay(BrowseTarget(id, item.title, item.subtitle, item.thumbnailUrl, MainViewModel.browseTypeOf(id)))
+                }
+            },
+            // Not the lists' padding, which leaves extra room to scroll past
+            // the bars: the crate is one screen, so it only keeps clear of them.
+            contentPadding = PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                    if (nowPlaying != null) CRATE_BARS_WITH_PLAYER else CRATE_BARS,
+            ),
+            isPlaying = isPlaying,
+            onTogglePause = onTogglePause,
+        )
+    } else {
+        RecordShelfPage(
+            onOpen = { entry ->
+                entry.browseId?.let { id ->
+                    onOpen(id, entry.title, entry.subtitle.orEmpty(), entry.artworkUrl, MainViewModel.browseTypeOf(id, BrowseType.ALBUM))
+                }
+            },
+            onPlay = { entry ->
+                entry.browseId?.let { id ->
+                    onPlay(BrowseTarget(id, entry.title, entry.subtitle.orEmpty(), entry.artworkUrl, MainViewModel.browseTypeOf(id, BrowseType.ALBUM)))
+                }
+            },
+            contentPadding = contentPadding,
+            isPlaying = isPlaying,
+            onTogglePause = onTogglePause,
+            playingFrom = nowPlaying?.playbackSourceId,
+            // Home's old Jump back in: where the last song was played from.
+            jumpBackIn = nowPlaying
+                ?.takeIf { it.playbackSourceType == PlaybackSourceType.BROWSE && it.playbackSourceId != null }
+                ?.let { song ->
+                    com.darkvoidz.tunetable.data.stats.RankedEntry(
+                        title = song.playbackSource ?: song.albumName ?: song.title,
+                        subtitle = song.artist,
+                        artworkUrl = song.thumbnailUrl,
+                        browseId = song.playbackSourceId,
+                        ms = 0L,
+                        plays = 0,
+                    )
+                },
+        )
+    }
+}
+
+
+/**
+ * What Home draws of its feed. Rows of nothing but albums and singles
+ * ("Albums & singles" and the like) live in Crate digging now, not on Home —
+ * told apart by what is in them, so it holds in every language. Out here
+ * rather than inline: [TuneTableApp] is at the JVM's size limit for a method.
+ */
+private fun homeShelvesShown(
+    homeState: UiState<List<HomeShelf>>,
+    hideHomeVideos: Boolean,
+    hideRecents: Boolean,
+): UiState<List<HomeShelf>> {
+    val loaded = homeState as? UiState.Success ?: return homeState
+    var shelves = loaded.data.filterNot { shelf ->
+        shelf.items.size >= 3 && shelf.items.all { it.videoId == null && it.browseId?.startsWith("MPRE") == true }
+    }
+    if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
+    if (hideHomeVideos) shelves = shelves.withoutVideos()
+    return UiState.Success(shelves)
+}
+
+/**
+ * Crate digging's records: the albums and playlists across the whole Home
+ * feed, the album rows Home no longer shows included, each once, in order.
+ */
+private fun crateItemsOf(homeState: UiState<List<HomeShelf>>): List<ShelfItem> =
+    (homeState as? UiState.Success)?.data.orEmpty()
+        .flatMap { it.items }
+        .filter { it.browseId != null && it.videoId == null && !it.isVideo }
+        .distinctBy { it.browseId }
+        .take(40)
 /**
  * [playRadio], deciding first how a music video is heard. Tapped where
  * videos are the point — a videos shelf, Home's Videos chip, the Videos
@@ -6851,6 +7593,64 @@ private fun Float?.orZero(): Float = this ?: 0f
  * Out here rather than a val in [TuneTableApp], whose body is at the JVM's
  * limit for one method.
  */
+/**
+ * The Replay's top songs for the period on show, as a new private playlist named after it
+ * ("Replay · December 2026"). On YouTube Music when signed in, otherwise on this device.
+ */
+private fun saveReplayAsPlaylist(
+    viewModel: MainViewModel,
+    replay: com.darkvoidz.tunetable.ui.replay.ReplayState,
+    replayLabel: String,
+    context: android.content.Context,
+    showNotice: (String) -> Unit,
+) {
+    val summary = replay.summary ?: return
+    val songs = summary.songs.map { it.song }.distinctBy { it.videoId }.take(REPLAY_PLAYLIST_SIZE)
+    if (songs.isEmpty()) return
+    val today = java.time.LocalDate.now()
+    val locale = java.util.Locale.getDefault()
+    val when_ = when (replay.period) {
+        com.darkvoidz.tunetable.data.stats.ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_this_week)
+        com.darkvoidz.tunetable.data.stats.ReplayPeriod.THIS_MONTH ->
+            today.format(java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        com.darkvoidz.tunetable.data.stats.ReplayPeriod.THIS_YEAR -> today.year.toString()
+        com.darkvoidz.tunetable.data.stats.ReplayPeriod.ALL_TIME -> context.getString(R.string.all_time)
+    }
+    val title = "$replayLabel · $when_"
+    viewModel.createPlaylistWithVideoIds(
+        title = title,
+        privacy = com.darkvoidz.tunetable.data.model.PlaylistPrivacy.PRIVATE,
+        videoIds = songs.map { it.videoId },
+        songs = songs,
+    ) { browseId, savedTitle, _ ->
+        showNotice(context.getString(if (browseId != null) R.string.replay_playlist_saved else R.string.failed, savedTitle))
+        browseId?.let { viewModel.openDetail(it, savedTitle, "${songs.size} songs", songs.first().thumbnailUrl) }
+    }
+}
+
+private const val REPLAY_PLAYLIST_SIZE = 100
+
+/** The year story's top songs as a new private playlist, "Replay · 2026"; see [saveReplayAsPlaylist]. */
+private fun saveYearAsPlaylist(
+    viewModel: MainViewModel,
+    year: com.darkvoidz.tunetable.ui.replay.year.ReplayYear,
+    replayLabel: String,
+    done: (String?, String) -> Unit,
+) {
+    val songs = year.data.summary.songs.map { it.song }.distinctBy { it.videoId }.take(REPLAY_PLAYLIST_SIZE)
+    val title = "$replayLabel · ${year.year}"
+    if (songs.isEmpty()) {
+        done(null, title)
+        return
+    }
+    viewModel.createPlaylistWithVideoIds(
+        title = title,
+        privacy = com.darkvoidz.tunetable.data.model.PlaylistPrivacy.PRIVATE,
+        videoIds = songs.map { it.videoId },
+        songs = songs,
+    ) { browseId, savedTitle, _ -> done(browseId, savedTitle) }
+}
+
 private fun playRadioAs(playRadio: (Song, QueueSource) -> Unit, song: Song, source: QueueSource, asVideo: Boolean) {
     if (song.isVideo) {
         if (asVideo) MusicOnlyPlayback.keep(song.videoId) else MusicOnlyPlayback.letGo(song.videoId)
@@ -6909,3 +7709,22 @@ private fun LinkImportRoute(
         onDismiss = onDismiss,
     )
 }
+
+/**
+ * Home's Jump back in card: the album or playlist the latest song was played
+ * from, opened as the player's caption does. Only while Home has no record
+ * cards — Turntable mode off, or its Home cards switched off. With them, Jump
+ * back in lives on Your shelf, which opens on that record.
+ *
+ * Out here rather than inline in [TuneTableApp], whose body is at the JVM's
+ * limit for one method.
+ */
+@Composable
+private fun homeJumpBackIn(song: Song?): JumpBackIn? {
+    val recordRoom by AppSettings.recordRoomShown.collectAsStateWithLifecycle()
+    if (recordRoom) return null
+    return song
+        ?.takeIf { it.playbackSourceType == PlaybackSourceType.BROWSE && it.playbackSourceId != null }
+        ?.let { JumpBackIn(it.playbackSource ?: it.albumName ?: it.title, it.thumbnailUrl) }
+}
+

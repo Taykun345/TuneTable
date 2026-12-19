@@ -112,10 +112,16 @@ class AuthStore(context: Context) {
     val isSignedIn: Boolean
         get() = activeSession?.cookie?.let { hasApiSid(it) } == true
 
-    /** The Discord account's bearer token. See DiscordRPC for why a user token. */
-    var discordToken: String?
-        get() = prefs.getString(KEY_DISCORD_TOKEN, null)
-        set(value) = prefs.edit().putString(KEY_DISCORD_TOKEN, value).apply()
+    /**
+     * Deletes the Discord account token the pre-2.0 login stored, and says whether
+     * there was one. Discord now signs in through DiscordOAuth, whose keys live in
+     * their own store.
+     */
+    fun dropLegacyDiscordToken(): Boolean {
+        if (!prefs.contains(KEY_DISCORD_TOKEN)) return false
+        prefs.edit().remove(KEY_DISCORD_TOKEN).apply()
+        return true
+    }
 
     /**
      * A credential that belongs to a setting: a scrobbler session key, the
@@ -231,8 +237,6 @@ class AuthStore(context: Context) {
     fun beginTransition(from: String?, to: String) = transitionJournal.begin(from, to)
 
     fun clearTransition() = transitionJournal.clear()
-
-    fun hasPendingTransition(): Boolean = transitionJournal.hasPending()
 
     fun pendingTransition(): AccountTransition? = transitionJournal.pending()
 

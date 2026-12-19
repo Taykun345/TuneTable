@@ -1,11 +1,8 @@
 <resources>
     <string name="app_name">TuneTable</string>
     <string name="playback_channel_name">正在播放</string>
-    <string name="download_channel_name">下載</string>
-    <string name="download_channel_description">正在儲存到你的音樂資料夾的歌曲</string>
     <string name="download_notification_title">正在下載</string>
     <string name="download_notification_starting">正在開始</string>
-    <string name="download_notification_queued">%1$s · 還有%2$d首排隊中</string>
     <string name="upload_channel_name">上傳</string>
     <string name="upload_channel_description">正在傳送到你的 WebDAV 伺服器的歌曲</string>
     <string name="upload_notification_title">正在上傳</string>
@@ -30,7 +27,6 @@
     <string name="downloaded_songs">已下載的歌曲</string>
     <string name="local_music">本地音樂</string>
     <string name="audio_files_on_device">裝置上的音訊檔案</string>
-    <string name="on_device">裝置內</string>
     <string name="playlists">播放列表</string>
     <string name="new_playlist">新建播放列表</string>
     <string name="saved_to_youtube_music">已儲存到 YouTube Music</string>
@@ -47,20 +43,12 @@
     <string name="download_all">全部下載</string>
     <string name="top_songs">熱門歌曲</string>
     <string name="suggested">推薦內容</string>
-    <string name="song_count">%1$d 首歌曲</string>
     <plurals name="song_count_plural">
         <item quantity="other">%1$d 首歌曲</item>
-    </plurals>
-    <plurals name="artist_count">
-        <item quantity="other">%1$d 位藝人</item>
-    </plurals>
-    <plurals name="album_count">
-        <item quantity="other">%1$d 張專輯</item>
     </plurals>
     <string name="songs">歌曲</string>
     <string name="artists">藝人</string>
     <string name="albums">專輯</string>
-    <string name="no_album_metadata">這些曲目均未標明所屬專輯。</string>
     <string name="search_empty">在 YouTube Music 上搜尋數百萬首歌曲。</string>
     <string name="recent_searches">最近搜尋</string>
     <string name="clear">清除</string>
@@ -69,17 +57,11 @@
     <string name="recent_search_remove">從最近搜尋中移除“%1$s”</string>
     <string name="storage_required_save">需要儲存訪問許可權才能儲存歌曲</string>
     <string name="storage_required_read">需要儲存許可權才能讀取本地音訊檔案</string>
-    <string name="sharing_coming_soon">分享功能即將推出</string>
     <string name="already_downloaded">已下載</string>
     <plurals name="downloading_song_count">
         <item quantity="other">正在下載 %1$d 首歌曲</item>
     </plurals>
     <string name="source">來源</string>
-    <string name="lossless_audio">無損音訊</string>
-    <string name="prefer_lossless">優先使用無損</string>
-    <string name="lossless_source_subtitle">直接從來源獲取 FLAC 和 ALAC</string>
-    <string name="overridden">已覆蓋</string>
-    <string name="add_module_source">新增模組來源</string>
     <string name="remove_source">移除此來源</string>
     <string name="test">測試</string>
     <string name="testing">測試中…</string>
@@ -98,8 +80,6 @@
     <string name="song_cache_cleared">歌曲快取已清除</string>
     <string name="image_cache_cleared">圖片快取已清除</string>
     <string name="no_equalizer">此裝置沒有系統均衡器</string>
-    <string name="no_dolby_atmos">此裝置沒有杜比全景聲面板</string>
-    <string name="dolby_atmos_open_failed">無法開啟杜比全景聲設定</string>
     <string name="update_available">有可用更新：v%1$s</string>
     <string name="software_update">軟體更新</string>
     <string name="update_available_body">TuneTable %1$s 現已可供下載。</string>
@@ -113,10 +93,7 @@
     <string name="try_again">重試</string>
     <string name="open_releases_page">開啟發布頁面</string>
     <string name="whats_new">新版本說明</string>
-    <string name="log_copied">日誌已複製 · %1$d 行</string>
     <string name="sign_in_youtube_music">登入 YouTube Music</string>
-    <string name="sign_in_discord">登入 Discord</string>
-    <string name="personalized_recommendations">獲取個性化推薦</string>
     <string name="play_next">下一首播放</string>
     <string name="queue">播放佇列</string>
     <string name="source_setup_required">點按以完成設定</string>
@@ -171,15 +148,12 @@
     <string name="russian">俄語</string>
     <string name="chinese_simplified">中文（簡體）</string>
     <string name="chinese_traditional">中文（繁體）</string>
-    <string name="chinese">中文（簡體）</string>
     <string name="hebrew">希伯來語</string>
     <string name="italian">義大利語</string>
     <string name="turkish">土耳其語</string>
     <string name="thai">泰語</string>
     <string name="korean">韓語</string>
     <string name="show_all">檢視全部</string>
-    <string name="grid_view">網格</string>
-    <string name="list_view">列表</string>
     <string name="switch_to_grid_view">切換到網格檢視</string>
     <string name="switch_to_list_view">切換到列表檢視</string>
     <string name="audio_quality">音訊質量</string>
@@ -188,7 +162,6 @@
     <string name="storage">儲存空間</string>
     <string name="your_data">備份與還原</string>
     <string name="miscellaneous">其他</string>
-    <string name="lossless_hq_audio">無損 / 高品質音訊</string>
     <string name="on_wifi">使用 Wi-Fi 時</string>
     <string name="on_mobile_data">使用移動資料時</string>
     <string name="in_use">使用中</string>
@@ -207,14 +180,16 @@
     <string name="theme">主題</string>
     <string name="reduce_animation">減少動畫</string>
     <string name="reduce_animation_subtitle">讓主播放器的漸變保持靜止，而不是流動</string>
-    <string name="reduce_dynamic_blur">減少動態模糊</string>
-    <string name="reduce_dynamic_blur_subtitle">在整個應用中用純色填充替代磨砂玻璃效果</string>
     <string name="disable_blend_effects">關閉混合效果</string>
     <string name="disable_blend_effects_subtitle">播放器圖示、文字和深色選單以純白顯示，不再混入封面顏色</string>
+    <string name="wide_tab_bar">寬分頁列</string>
+    <string name="wide_tab_bar_subtitle">與迷你播放器同寬，分頁平均分佈</string>
+    <string name="reduce_blur">減少模糊</string>
+    <string name="reduce_blur_subtitle">以實色列和選單取代毛玻璃，較慢的手機可能更流暢</string>
+    <string name="tab_labels">分頁名稱</string>
+    <string name="tab_labels_subtitle">在每個分頁的圖示下方顯示名稱</string>
     <string name="full_screen_cover_art">全屏封面</string>
     <string name="animated_cover_art">動態封面</string>
-    <string name="synced_lyrics">同步歌詞</string>
-    <string name="synced_lyrics_subtitle">隨著演唱在播放器上高亮顯示歌詞</string>
     <string name="lyrics_sources">歌詞來源</string>
     <string name="song_cache_limit">歌曲快取上限</string>
     <string name="clear_song_cache">清除歌曲快取</string>
@@ -245,14 +220,12 @@
     <string name="full_screen_detail_cover_subtitle">讓專輯和播放清單封面延伸至頁面邊緣，而不是顯示為方形</string>
     <string name="animated_cover_art_subtitle">播放部分發行版自帶的迴圈影片，而不是靜態封面</string>
     <string name="dont_repeat_songs_subtitle">自動播放不會在本次會話中重複推薦已播放或已推薦過的歌曲</string>
-    <string name="download_quality_subtitle">無論何種網路連線，每首曲目均為%1$s</string>
     <string name="filter_non_music_audio">過濾非音樂音訊</string>
     <string name="filter_non_music_audio_subtitle">隱藏時長低於 30 秒的片段、WAV 檔案、語音備忘錄、錄音和系統提示音</string>
     <string name="performance">效能</string>
     <string name="high_performance_mode">高效能模式</string>
     <string name="high_performance_subtitle">使用完整動畫和模糊效果，並請求更高的螢幕重新整理率</string>
     <string name="high_performance_active">已請求 %1$d Hz。Android 可能會在需要時降低此數值。</string>
-    <string name="beta">測試版</string>
     <string name="refresh_rate">重新整理率</string>
     <string name="high_performance_before_enabling">啟用前</string>
     <string name="high_performance_battery_warning">請先將 TuneTable 的電量使用設定為“不受限制”。更高的重新整理率會消耗更多電量、CPU 和 GPU 資源，並可能使裝置發熱。</string>
@@ -288,16 +261,16 @@
     <string name="disconnect">斷開連線</string>
     <string name="discord">Discord</string>
     <string name="discord_account">Discord 賬號</string>
+    <string name="discord_oauth_notice">登入會開啟 Discord 自己的授權畫面。TuneTable 只取得顯示你正在聽什麼的權限，絕不會取得你的密碼或帳號。你可以隨時在 Discord 的 設定 › 已授權的應用程式 中撤銷。</string>
+    <string name="discord_reauthorize_notice">Discord 登入方式已變更。TuneTable 不再使用你的帳號權杖：點一下「連線」，並在 Discord 畫面上核准 TuneTable，即可再次顯示你的音樂。</string>
+    <string name="discord_sign_in_denied">你在 Discord 畫面上取消了，因此沒有連線任何內容。</string>
+    <string name="discord_sign_in_failed">Discord 未完成登入。請檢查網路連線後再試一次。</string>
+    <string name="discord_sign_in_no_browser">沒有瀏覽器能開啟 Discord 的登入頁面。請安裝或啟用瀏覽器後再試一次。</string>
     <string name="discord_button_variables">{song_name}、{artist_name} 和 {album_name} 會被替換為當前曲目的資訊。</string>
     <string name="discord_buttons_footer">{song_name}、{artist_name} 和 {album_name} 會被替換為該曲目的資訊。第一個按鈕會在 YouTube Music 中開啟這首歌，第二個按鈕會開啟本專案。</string>
     <string name="discord_presence_footer">當曲目、播放進度或播放狀態發生變化時，卡片會隨之更新；播放停止時會清除。</string>
     <string name="discord_show_audio_quality">顯示音質</string>
     <string name="discord_show_audio_quality_subtitle">在狀態卡片上顯示 Hi-Res、無損和 Dolby 規格</string>
-    <string name="discord_sign_in_footer">登入會開啟 Discord 的登入頁面，你不會在 TuneTable 中輸入任何內容。</string>
-    <string name="discord_token">Discord 令牌</string>
-    <string name="discord_token_description">貼上你的 Discord 賬號令牌。它會在此裝置上加密儲存，且只會傳送給 Discord。</string>
-    <string name="discord_token_rejected">Discord 拒絕了該令牌。</string>
-    <string name="discord_token_warning">Discord 沒有提供可供應用設定狀態的 API，因此此功能會以你的賬號登入並使用 Discord 的協議。你的令牌會在此裝置上加密儲存，且只會傳送給 Discord。它會授予對你整個賬號的訪問許可權，而賬號自動化違反了 Discord 的服務條款。請僅在你接受此風險時使用此功能。</string>
     <string name="dislike">不喜歡</string>
     <string name="done">完成</string>
     <string name="download">下載</string>
@@ -305,8 +278,6 @@
     <string name="downloaded">已下載</string>
     <string name="drag_to_reorder">拖動以重新排序</string>
     <string name="enabled">已啟用</string>
-    <string name="enter_token_instead">改為輸入令牌</string>
-    <string name="enter_token_instead_subtitle">如果登入頁面無法載入，請使用此方式</string>
     <string name="enter_token_to_enable">輸入令牌以啟用</string>
     <string name="first_button">第一個按鈕</string>
     <string name="got_it">知道了</string>
@@ -331,7 +302,6 @@
     <string name="saved_to_tunetable_folder">已儲存到 Music/TuneTable</string>
     <string name="nothing_downloading">當前沒有下載任務</string>
     <string name="nothing_to_explore">目前沒有可探索的內容</string>
-    <string name="no_youtube_music_results">YouTube Music 沒有搜尋結果</string>
     <string name="library_empty">你的資料庫還是空的</string>
     <string name="history_sign_in_required">登入後即可檢視你的收聽記錄</string>
     <string name="history_empty">尚未播放過任何內容</string>
@@ -364,12 +334,6 @@
     <string name="nothing_matches">這裡沒有與“%1$s”匹配的內容</string>
     <string name="close_search">關閉搜尋</string>
     <string name="less">收起</string>
-    <string name="song_count_with_minutes">%1$s，%2$d 分鐘</string>
-    <string name="song_count_with_duration">%1$s，%2$s</string>
-    <string name="song_count_with_hours_minutes">%1$s，%2$s %3$d 分鐘</string>
-    <plurals name="hour_count">
-        <item quantity="other">%1$d 小時</item>
-    </plurals>
     <plurals name="songs_will_play_next">
         <item quantity="other">將有 %1$d 首歌曲接下來播放</item>
     </plurals>
@@ -434,7 +398,6 @@
     <string name="scrobble_tracks_subtitle">將播放記錄同步到你的 Last.fm 時間線</string>
     <string name="scrobbling_footer">將你的收聽記錄 Scrobble 到 Last.fm 和 ListenBrainz。</string>
     <string name="scrobbling_paused_footer">Last.fm 和 ListenBrainz 在此版本中已暫停，稍後會恢復。已有的連線仍會保留。</string>
-    <string name="search_this_folder">搜尋此資料夾</string>
     <string name="search_this_list">搜尋此列表</string>
     <string name="second_button">第二個按鈕</string>
     <string name="share">分享</string>
@@ -481,7 +444,6 @@
     <string name="tap_to_sign_in_discord">點按以使用 Discord 登入</string>
     <string name="token">令牌</string>
     <string name="turn_off_timer">關閉定時器</string>
-    <string name="undo_dislike">撤銷不喜歡</string>
     <string name="verb_competing">參與</string>
     <string name="verb_listening">正在收聽</string>
     <string name="verb_playing">正在播放</string>
@@ -539,11 +501,9 @@
     <string name="replay_intro_start">你的 </string>
     <string name="replay_minutes_end"> 的時間聆聽音樂。</string>
     <string name="replay_minutes_start">你花了 </string>
-    <string name="replay_minutes_value">%1$s</string>
     <plurals name="replay_minutes_unit">
         <item quantity="other">%1$s 分鐘</item>
     </plurals>
-    <string name="replay_mostly_around">，主要集中在%1$s左右。</string>
     <string name="replay_private_counting">根據你在此裝置上的收聽記錄私密生成</string>
     <string name="replay_share_card_description">一張精美的卡片，展示你的主要收聽亮點。</string>
     <string name="replay_share_summary_description">完整呈現歌曲、藝人、專輯、流派和收聽習慣。</string>
@@ -622,7 +582,6 @@
     <string name="delete_download">刪除下載內容</string>
     <string name="delete_playlist_confirmation">刪除“%1$s”？再次點按以確認。</string>
     <string name="delete_download_confirmation">從此裝置中移除“%1$s”？再次點按以確認。</string>
-    <string name="running">執行中</string>
     <string name="automix_enabled_subtitle">根據曲目本身自動把控每次過渡的時機與混合效果。如果手機發熱或播放卡頓，請將其關閉。</string>
     <string name="automix_disabled_subtitle">自動把控過渡的時機與混合效果，無需手動調節。在效能較弱的裝置上效果可能有所不同。</string>
     <string name="automix_models_downloading">正在下載 Automix（%1$d MB）… %2$d%%。完成前歌曲會使用一般淡入淡出。</string>
@@ -664,20 +623,15 @@
     <string name="listen_together_subtitle">分享一個程式碼，同步播放同一首音樂</string>
     <string name="listen_together_in_party">派對中 · %1$s</string>
     <string name="listen_together_sign_in_footer">一起聽需要賬號，這樣派對裡的每個人都能看到還有誰在。</string>
-    <string name="listen_together_server">派對伺服器</string>
     <string name="listen_together_server_online">線上 · %1$d 毫秒</string>
-    <string name="listen_together_server_online_fallback">線上（預設備用）· %1$d 毫秒</string>
     <string name="listen_together_server_offline">目前無法連線</string>
     <string name="listen_together_server_checking">正在檢查…</string>
-    <string name="listen_together_server_unknown">點按以檢查</string>
     <string name="listen_together_custom_server">使用自己的伺服器</string>
     <string name="listen_together_custom_server_footer">留空則使用內建伺服器。如果你執行自己的副本，派對中的所有人都必須指向同一個。</string>
     <string name="listen_together_using_default">正在使用內建伺服器</string>
     <string name="listen_together_remove_server">移除伺服器</string>
     <string name="listen_together_switched_to_default">已切換到預設伺服器</string>
     <string name="listen_together_create">建立派對</string>
-    <string name="listen_together_create_subtitle">獲取程式碼，分享給朋友</string>
-    <string name="listen_together_create_footer">你會得到一個六位程式碼。拿到程式碼的人都能加入，包括你自己最多 %1$d 臺裝置。</string>
     <string name="listen_together_nickname_hint">此派對中的暱稱</string>
     <string name="listen_together_party_size">派對人數</string>
     <string name="listen_together_party_size_subtitle">選擇 2–10 位聽眾</string>
@@ -746,7 +700,6 @@
 
     <string name="vietnamese">越南語</string>
 
-    <string name="miscellaneous_footer">啟用後，從最近任務介面關閉應用也會停止音樂播放。</string>
 
 
     <plurals name="track_count_plural">
@@ -794,22 +747,16 @@
 
 
 
-    <string name="channel_session_unavailable">該頁面暫無會話 — 請先開啟 YouTube Music</string>
 
-    <string name="channel_switch_instructions">透過頭像切換，然後點選使用此頻道</string>
 
-    <string name="choose_a_channel">選擇頻道</string>
 
     <string name="choose_profile">選擇個人資料</string>
 
     <string name="convert_to_audio">轉換為音訊</string>
     <string name="convert_to_video">轉換為影片</string>
 
-    <string name="converting_to_audio">正在轉換為音訊…</string>
 
-    <string name="current_account">當前賬號</string>
 
-    <string name="current_profile">當前個人資料</string>
 
     <string name="default_youtube_profile">YouTube Music 預設個人資料</string>
 
@@ -834,11 +781,8 @@
     <string name="player_theme_simple_subtitle">在整個播放器背後顯示模糊的封面</string>
 
 
-    <string name="liquid_glass">液態玻璃 （Liquid Glass）</string>
 
-    <string name="liquid_glass_subtitle">浮動導航欄上的折射玻璃效果。僅限 Android 12+；會佔用更多 GPU。</string>
 
-    <string name="liquid_glass_unavailable">需要 Android 12 或更高版本</string>
 
     <string name="listen_as">以該身份收聽</string>
 
@@ -865,7 +809,6 @@
 
     <string name="profile_unavailable">此頁面暫無已登入的個人資料。</string>
 
-    <string name="profiles">個人資料</string>
 
     <string name="radio_started">已開啟 %1$s 電臺</string>
 
@@ -946,7 +889,6 @@
 
     <string name="upgrade_quality">提升音質</string>
 
-    <string name="use_this_channel">使用此頻道</string>
 
     <string name="use_this_profile">使用此資料</string>
 
@@ -1370,8 +1312,6 @@
     <string name="hide_lyrics_preview_subtitle">隱藏播放器上的歌詞行</string>
     <string name="show_total_duration">顯示總時長</string>
     <string name="show_total_duration_subtitle">顯示歌曲的完整長度，而非剩餘時間</string>
-    <string name="sleep_timer_fade_out">暫停前淡出</string>
-    <string name="sleep_timer_fade_out_subtitle">在最後 30 秒內逐漸降低音量</string>
     <string name="disable_spotify_canvas">停用 Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">永不使用 Spotify Canvas。動態封面會改由其他來源提供</string>
     <plurals name="queue_removed_count">
@@ -1451,6 +1391,8 @@
     <string name="automix_art_transition_subtitle">AutoMix 期間在曲目之間平順轉換封面。</string>
     <string name="automix_mini_art_transition">迷你播放器封面轉場</string>
     <string name="automix_mini_art_transition_subtitle">AutoMix 期間在迷你播放器中顯示封面轉場。</string>
+    <string name="automix_look_ahead_mobile">使用行動數據預先分析</string>
+    <string name="automix_look_ahead_mobile_subtitle">讓 AutoMix 在使用行動數據時分析即將播放的自動播放歌曲，選出最適合接著混音的一首。會使用更多數據。</string>
     <string name="show_best_part">精彩片段按鈕</string>
     <string name="show_best_part_subtitle">封面上的按鈕，可跳到歌曲中最常被重播的部分</string>
     <string name="replay_year_open">開啟你的 %1$s 年度回顧</string>
@@ -1504,14 +1446,78 @@
     <string name="replay_year_summary_title">你的 %1$s</string>
     <string name="replay_year_summary_artists">熱門藝人</string>
     <string name="replay_year_summary_songs">熱門歌曲</string>
+    <string name="replay_year_save_note">你的 %1$s 年度熱門歌曲</string>
     <string name="replay_year_summary_minutes">收聽分鐘數</string>
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
 
-    <string name="audio_quality_summary">Wi-Fi：%1$s · 行動數據：%2$s · 下載：%3$s</string>
-    <string name="audio_quality_note">變更會從下一首歌開始生效。已下載的歌曲會維持儲存時的音質。</string>
+    <!-- TuneTable 2.0 -->
+    <string name="vinyl_slowed">慢速 + 殘響</string>
+    <string name="vinyl_slowed_short">慢速</string>
+    <string name="now_spinning">正在播放</string>
     <string name="direct_source_stream_subtitle">從第一個音符起就用外掛播放</string>
     <string name="direct_source_stream_footer">關閉：歌曲先在 YouTube 上開始，中途換成外掛的更好版本。開啟：先向外掛請求並全程由它播放，下一首只在快開始時才載入。歌曲開始播放可能會稍慢一點。</string>
+    <string name="crate_shuffle">打亂唱片箱</string>
+    <string name="crate_source_for_you">為你推薦</string>
+    <string name="crate_source_new">新發行</string>
+    <string name="crate_source_library">你的資料庫</string>
+    <string name="crate_source_artists">你的藝人</string>
+    <string name="crate_source_mixed">混合</string>
+    <string name="crate_refresh">換一箱</string>
+    <string name="crate_dig_more">淘新唱片</string>
+    <string name="crate_source_empty">這裡還沒有可淘的唱片。</string>
+    <string name="crate_source_vinyl">適合黑膠</string>
+    <string name="crate_vinyl_hint">用黑膠音效聽聽這張唱片 ☕</string>
+    <string name="crate_vinyl_hint_action">開啟</string>
+    <string name="crate_sound">音效</string>
+    <string name="audio_quality_summary">Wi-Fi：%1$s · 行動數據：%2$s · 下載：%3$s</string>
+    <string name="audio_quality_note">變更會從下一首歌開始生效。已下載的歌曲會維持儲存時的音質。</string>
+    <string name="turntable_mode">唱盤模式</string>
+    <string name="turntable_mode_subtitle">封面像唱片一樣旋轉，唱臂會跟著歌曲移動。拖曳唱片即可快轉或倒轉。</string>
+    <string name="crate_digging">翻唱片</string>
+    <string name="crate_digging_card">翻一翻為你挑選的唱片</string>
+    <string name="crate_empty">還沒有可以翻的唱片——將首頁往下拉即可重新整理。</string>
+    <string name="crate_hint">往上滑看下一張唱片，往下滑看上一張</string>
+    <string name="record_shelf">你的唱片架</string>
+    <string name="record_shelf_card">你收藏的專輯</string>
+    <string name="shelf_empty">把專輯收藏到資料庫，就會出現在你的唱片架上。</string>
+    <string name="shelf_plays">播放了 %1$d 次</string>
+    <string name="recently_saved">最近收藏</string>
+    <string name="all_saved_albums">所有收藏專輯</string>
+    <string name="vinyl_sound">黑膠音效</string>
+    <string name="vinyl_sound_subtitle">唱片的劈啪聲與溫暖音色，或 Lo-fi：任何歌曲都變得更慢、更悶，並帶有柔和回響</string>
+    <string name="vinyl_sound_switch">讓它聽起來像唱片</string>
+    <string name="vinyl_sound_switch_subtitle">為任何歌曲加入劈啪聲、更溫暖的音色和些許晃動</string>
+    <string name="vinyl_preset">預設</string>
+    <string name="vinyl_off">關閉</string>
+    <string name="vinyl_light">輕度</string>
+    <string name="vinyl_classic">經典</string>
+    <string name="vinyl_worn">磨損</string>
+    <string name="vinyl_lofi">Lo-fi</string>
+    <string name="vinyl_custom">自訂</string>
+    <string name="vinyl_lofi_group">Lo-fi</string>
+    <string name="vinyl_record_group">唱片</string>
+    <string name="vinyl_speed">速度</string>
+    <string name="vinyl_speed_hint">更慢、更低：slowed 音效</string>
+    <string name="vinyl_muffle">悶音</string>
+    <string name="vinyl_muffle_hint">像舊錄音帶一樣削弱高音</string>
+    <string name="vinyl_echo">殘響</string>
+    <string name="vinyl_echo_hint">在歌曲周圍營造寬闊柔和的空間——就是 slowed + reverb 裡的殘響</string>
+    <string name="vinyl_grit">顆粒感</string>
+    <string name="vinyl_grit_hint">一點老式取樣機的粗糙質感</string>
+    <string name="vinyl_crackle">劈啪聲</string>
+    <string name="vinyl_crackle_hint">安靜段落裡的灰塵與爆音</string>
+    <string name="vinyl_warmth">溫暖</string>
+    <string name="vinyl_warmth_hint">像唱片一樣柔化高音、讓音色更溫暖</string>
+    <string name="vinyl_wobble">晃動</string>
+    <string name="vinyl_wobble_hint">唱盤或錄音帶輕微的走音</string>
+    <string name="jump_back_in">繼續收聽</string>
+    <string name="headphone_warning_title">正在用耳機聽嗎？</string>
+    <string name="headphone_warning_body">黑膠音效和 Lo-fi 會加入劈啪聲、回響和輕微的音高漂移。透過入耳式或耳罩式耳機貼近耳朵收聽時，可能會讓人疲勞，有些人還會頭痛。請保持適中的音量，感到不適時請休息一下。</string>
+    <string name="dont_show_again">不再顯示</string>
+    <string name="headphone_warning_ok">知道了</string>
+    <string name="vinyl_all_settings">所有黑膠音效設定</string>
+
     <!-- Not yet translated: shown in English until a translation is added. -->
     <string name="widget_mini_label">Now playing 2×1</string>
     <string name="widget_mini_description">The cover, the title and play, small.</string>
@@ -1523,6 +1529,8 @@
     <string name="app_icon_grooves">Grooves</string>
     <string name="app_icon_solid">Solid</string>
     <string name="app_icon_label">Label</string>
+    <string name="app_icon_cutout">Cutout</string>
+    <string name="app_icon_ink">Ink</string>
     <string name="player_style_follow">Follow theme</string>
     <string name="player_style_follow_subtitle">Follows your app style — %1$s</string>
     <string name="player_style_own_subtitle">A style for the player alone, whatever the app uses</string>
@@ -1535,6 +1543,7 @@
     <string name="accent_style_glow">Glow</string>
     <string name="accent_style_duotone">Duotone</string>
     <string name="accent_style_neon">Neon</string>
+    <string name="accent_none">無</string>
     <string name="accent_app_icon">App icon</string>
     <string name="accent_system_colours">System colours</string>
     <string name="accent_presets">Presets</string>
@@ -1552,8 +1561,63 @@
     <string name="smb_choose_folder">選擇存放音樂的資料夾</string>
     <string name="smb_use_folder">使用這個資料夾</string>
     <string name="smb_smb1_only">這部伺服器只支援 SMB1，TuneTable 無法使用。請在伺服器上啟用 SMB2 或更新版本。</string>
+    <string name="share_now_spinning">分享正在播放的唱片</string>
+    <string name="share_now_spinning_subtitle">為你的限時動態產生這首歌的圖片</string>
+    <string name="share_link_instead">改為分享連結</string>
+    <string name="share_listen_on">在 YouTube Music 或 TuneTable 上收聽</string>
+    <string name="sleep_timer_ending">結束方式</string>
+    <string name="sleep_timer_ending_subtitle">睡眠定時結束時音樂如何停止</string>
+    <string name="sleep_timer_ending_fade">淡出</string>
+    <string name="sleep_timer_ending_spin">唱盤減速</string>
+    <string name="sleep_timer_ending_stop">直接停止</string>
+    <string name="sleep_timer_ending_fade_detail">最後 30 秒內音量逐漸降低</string>
+    <string name="sleep_timer_ending_spin_detail">像關掉電源的唱機一樣逐漸變慢、音調變低</string>
+    <string name="sleep_timer_ending_stop_detail">立即暫停</string>
+    <string name="turntable">唱機</string>
+    <string name="turntable_on">開</string>
+    <string name="turntable_off">關</string>
+    <string name="turntable_mode_master_subtitle">把 TuneTable 變成唱機</string>
+    <string name="turntable_off_footer">唱機模式關閉時，所有黑膠功能都不會出現。你在這裡的選擇會保留，等你再次開啟時使用。</string>
+    <string name="turntable_player_group">播放器</string>
+    <string name="turntable_sound_group">聲音</string>
+    <string name="turntable_home_group">首頁</string>
+    <string name="turntable_extras_group">更多</string>
+    <string name="turntable_record_on_player">播放器中的唱片</string>
+    <string name="turntable_lofi_button">☕ Lo-fi 按鈕</string>
+    <string name="turntable_lofi_button_subtitle">在播放器佇列旁。長按可開啟全部 Vinyl Sound 設定</string>
+    <string name="turntable_home_cards">淘唱片與唱片架</string>
+    <string name="turntable_home_cards_subtitle">首頁上的兩張唱片卡片</string>
     <string name="link_import_looking">正在查詢連結…</string>
     <string name="link_import_added">已將「%1$s」加入資料庫</string>
     <string name="receive_beta_updates">接收測試版更新</string>
     <string name="receive_beta_updates_subtitle">搶先取得測試版本，可能有問題。關閉後，測試版會保留到下一個正式更新。</string>
+    <string name="save_replay_as_playlist">儲存為播放清單</string>
+    <string name="replay_playlist_saved">已將「%1$s」儲存到你的播放清單</string>
+    <string name="app_layout">版面配置</string>
+    <string name="app_layout_subtitle">應用程式的排列方式</string>
+    <string name="panorama_getting_around">導覽方式</string>
+    <string name="panorama_getting_around_subtitle">在頂部的大字之間滑動，或點按標籤列</string>
+    <string name="panorama_swipe_words">滑動文字</string>
+    <string name="panorama_tab_bar">標籤列</string>
+    <string name="panorama_colours">顏色</string>
+    <string name="panorama_colours_subtitle">取自正在播放的歌曲或你的強調色</string>
+    <string name="panorama_colours_song">取自歌曲</string>
+    <string name="panorama_colours_accent">強調色</string>
+    <string name="panorama_liked">已喜歡</string>
+    <string name="panorama_cover_behind">頁面背後的封面</string>
+    <string name="panorama_cover_behind_subtitle">正在播放歌曲的封面淡淡地顯示在每個頁面背後，滑動時隨之移動。</string>
+    <string name="panorama_drifting_title">主頁上的歌名</string>
+    <string name="panorama_drifting_title_subtitle">正在播放的歌名以巨大的淡色字體在主頁背後緩緩滑過。</string>
+    <string name="panorama_idle_screen">待機畫面</string>
+    <string name="panorama_idle_screen_subtitle">播放音樂時一分鐘未觸碰，封面和時間將鋪滿螢幕。輕觸即可返回。</string>
+    <string name="panorama_go_to">前往</string>
+    <string name="panorama_you">你</string>
+    <string name="panorama_account">帳號</string>
+    <string name="font_custom">自訂</string>
+    <string name="font_custom_subtitle">選擇字型檔案（.ttf 或 .otf）</string>
+    <string name="font_custom_failed">此檔案不是 TuneTable 可使用的字型。</string>
+    <string name="font_default_panorama_subtitle">Outfit · Panorama 內建</string>
+    <string name="font_footer_panorama">Panorama 在任何字型下都保留纖細字重。自訂使用手機中的字型檔案。</string>
+    <string name="panorama_cover_behind_animated">播放動態封面</string>
+    <string name="panorama_cover_behind_animated_subtitle">歌曲有動態封面時。省電模式下暫停。</string>
 </resources>

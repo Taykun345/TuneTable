@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.player
 
+import com.darkvoidz.tunetable.ui.theme.Accent
 import dev.chrisbanes.haze.HazeState
 import com.darkvoidz.tunetable.sharedui.resources.*
 
@@ -31,7 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -305,6 +306,8 @@ internal fun LandscapeArtwork(
     sleeveShape: () -> Shape = { LandscapeArtShape },
     /** How much of the sleeve's shadow is cast, 1 at rest. */
     shadowFraction: () -> Float = { 1f },
+    /** The sleeve's opacity: Turntable mode's record stands in for it. */
+    sleeveAlpha: () -> Float = { 1f },
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val casts = artLoaded || canvasRendered
@@ -327,6 +330,7 @@ internal fun LandscapeArtwork(
                 .graphicsLayer {
                     shape = sleeveShape()
                     clip = true
+                    alpha = sleeveAlpha()
                 }
                 .background(Color.Black.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
@@ -520,6 +524,7 @@ internal fun LandscapeCredits(
                     ),
                     onClick = onToggleLike,
                     active = liked,
+                    activeTint = Accent.likedRed,
                     haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
                 )
                 Spacer(Modifier.width(8.dp))

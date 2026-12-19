@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.player
 
+import androidx.compose.ui.unit.dp
 import com.darkvoidz.tunetable.data.listentogether.listenTogetherAvailable
 import com.darkvoidz.tunetable.wear.WearBridge
 import android.content.Context
@@ -48,6 +49,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
+import com.darkvoidz.tunetable.connect.ConnectDeviceKind
+import com.darkvoidz.tunetable.connect.PhoneConnect
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -66,6 +70,19 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
 
+    override val lofiOn: StateFlow<Boolean> = com.darkvoidz.tunetable.data.settings.VinylSettings.preset
+        .map { it == com.darkvoidz.tunetable.data.settings.VinylPreset.LOFI }
+        .stateIn(scope, SharingStarted.Eagerly, com.darkvoidz.tunetable.data.settings.VinylSettings.lofiOn)
+
+    override val lofiButtonShown: StateFlow<Boolean> get() = AppSettings.lofiButtonShown
+
+    override fun toggleLofi() = com.darkvoidz.tunetable.data.settings.VinylSettings.toggleLofi()
+
+    @Composable
+    override fun VinylQuickSettings() {
+        com.darkvoidz.tunetable.ui.screens.VinylQuickSheet()
+    }
+
     @Composable
     override fun autoMixIncomingReveal(
         eased: () -> Float,
@@ -83,6 +100,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val audioQualityWifi get() = AppSettings.audioQualityWifi
         override val canvasOverCellular get() = AppSettings.canvasOverCellular
         override val fullBleedArtwork get() = AppSettings.fullBleedArtwork
+        override val turntableMode get() = AppSettings.turntableMode
         override val showTotalDuration get() = AppSettings.showTotalDuration
         override val hideSongStatus get() = AppSettings.hideSongStatus
         override val hideLyricsPreview get() = AppSettings.hideLyricsPreview
@@ -170,9 +188,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         val cast by CastController.state.collectAsStateWithLifecycle()
         val wiim by WiimController.state.collectAsStateWithLifecycle()
         val watch by WearBridge.watchOutput.collectAsStateWithLifecycle()
+        val pcs by PhoneConnect.peers.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast or watch row is.
-        return if (cast.casting || wiim.casting || watch.active) outputs.map { it.copy(isActive = false) } else outputs
+        // playing, so none of them is lit; the Cast, WiiM, watch or PC row is.
+        val elsewhere = cast.casting || wiim.casting || watch.active || pcs.any { it.active }
+        return if (elsewhere) outputs.map { it.copy(isActive = false) } else outputs
     }
 
     @Composable
@@ -185,6 +205,46 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         if (WiimController.state.value.casting) WiimController.disconnect(resumeHere = true)
         AudioRouting.select(id)
         WearBridge.leaveWatchOutput()
+        PhoneConnect.bringBack()
+    }
+
+    override val connectDevices: StateFlow<List<ConnectDeviceUi>> by lazy {
+        PhoneConnect.peers
+            .map { peers -> peers.map { ConnectDeviceUi(it.deviceId, it.name, paired = it.paired, active = it.active, isPhone = it.kind == ConnectDeviceKind.PHONE, update = it.update) } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }
+
+    override val connectSupported: Boolean get() = true
+
+    override fun showConnectAddressCode(): Pair<String, String>? = PhoneConnect.showAddressCode()
+
+    override fun hideConnectAddressCode() = PhoneConnect.hideAddressCode()
+
+    override val connectDeviceName: String get() = PhoneConnect.name
+
+    override val connectPlayingFrom: StateFlow<ConnectDeviceUi?> by lazy {
+        PhoneConnect.playingFrom
+            .map { from -> from?.let { ConnectDeviceUi(it.deviceId, it.name, paired = true, active = false, isPhone = it.kind == ConnectDeviceKind.PHONE) } }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
+    override fun connectSendBack() = PhoneConnect.sendBack()
+
+    override suspend fun playOnConnectDevice(deviceId: String, code: String?): ConnectResult {
+        // One speaker at a time: Cast, WiiM or the watch lets go first, quietly.
+        withContext(Dispatchers.Main) {
+            if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+            if (WiimController.state.value.casting) WiimController.disconnect(resumeHere = true)
+            WearBridge.leaveWatchOutput()
+        }
+        val result = if (code == null) PhoneConnect.playOn(deviceId) else PhoneConnect.pair(deviceId, code)
+        return when (result) {
+            PhoneConnect.PlayOnResult.Done -> ConnectResult.DONE
+            PhoneConnect.PlayOnResult.NeedsCode -> ConnectResult.NEEDS_CODE
+            PhoneConnect.PlayOnResult.WrongCode -> ConnectResult.WRONG_CODE
+            PhoneConnect.PlayOnResult.TooManyTries, PhoneConnect.PlayOnResult.NoCodeShown -> ConnectResult.CODE_EXPIRED
+            PhoneConnect.PlayOnResult.Unreachable -> ConnectResult.UNREACHABLE
+        }
     }
 
     override val watchOutput: StateFlow<WatchOutputUi> by lazy {
@@ -335,7 +395,7 @@ private class CastAwareVolume(
     scope: CoroutineScope,
 ) : SystemVolume {
     override val level: StateFlow<Float> = combine(
-        system.level,
+        combine(system.level, PhoneConnect.pcVolume) { phone, pc -> phone to pc },
         combine(CastController.volume, CastController.state, WiimController.volume, WiimController.state) { cast, castState, wiim, wiimState ->
             when {
                 castState.casting -> cast
@@ -345,10 +405,12 @@ private class CastAwareVolume(
         },
         WearBridge.watchOutput,
         DacVolume.level,
-    ) { phone, receiver, watch, dac ->
+    ) { (phone, pc), receiver, watch, dac ->
         when {
             receiver != null -> receiver
             watch.active -> watch.volume
+            // A PC with the music: the slider is its volume.
+            pc != null -> pc
             // Direct USB: the music stream no longer reaches the DAC, so its
             // own hardware volume is the only one that means anything.
             dac != null -> dac
@@ -362,6 +424,7 @@ private class CastAwareVolume(
             CastController.state.value.casting -> CastController.setVolume(level)
             WiimController.state.value.casting -> WiimController.setVolume(level)
             WearBridge.watchOutput.value.active -> WearBridge.setWatchVolume(level)
+            PhoneConnect.pcVolume.value != null -> PhoneConnect.setPcVolume(level)
             DacVolume.level.value != null -> DacVolume.set(level)
             else -> system.set(level)
         }

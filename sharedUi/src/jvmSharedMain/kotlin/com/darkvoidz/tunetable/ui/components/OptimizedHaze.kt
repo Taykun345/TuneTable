@@ -3,6 +3,9 @@ package com.darkvoidz.tunetable.ui.components
 import com.darkvoidz.tunetable.ui.theme.AccentStyle
 import com.darkvoidz.tunetable.ui.theme.Accent
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.ExperimentalHazeApi
@@ -102,15 +105,33 @@ val NEON_CHARCOAL = Color(0xFF111113)
 /**
  * Neon's menus, drawers and popups are frosted glass — [NEON_CHARCOAL] at
  * [NEON_FROST_ALPHA] over a blur of what is behind — even with the app's own
- * blur turned off everywhere else.
+ * blur turned off everywhere else. In the light theme they take the light
+ * frost every other style has: charcoal there put dark glyphs on a dark bar.
  */
-val neonFrost: Boolean get() = Accent.style == AccentStyle.NEON
+val neonFrost: Boolean get() = Accent.style == AccentStyle.NEON && Accent.dark && !chromeBlurReduced
+
+/**
+ * Settings → Appearance → Reduce blur: the tab bar, mini player and menus are solid in every
+ * style, Neon and None included, for phones the frost slows down. Set by the app.
+ */
+var chromeBlurReduced: Boolean by mutableStateOf(false)
 
 /** How much of Neon's charcoal covers the frost. */
 const val NEON_FROST_ALPHA = 0.88f
 
-/** Whether menus, drawers and popups are drawn as a solid slab rather than frost. */
-fun menusSolid(reduceDynamicBlur: Boolean): Boolean = reduceDynamicBlur && !neonFrost
+/**
+ * Whether the tab bar, the mini player and the menus are see-through frost in
+ * this style: every style but Deep, whose surfaces are built from the
+ * accent's darkest shades and stay solid. None counts as see-through whatever
+ * the stored style.
+ */
+val glassChrome: Boolean get() = !chromeBlurReduced && (Accent.none || Accent.style != AccentStyle.DEEP)
+
+/**
+ * Whether menus, drawers and popups are drawn as a solid slab rather than
+ * frost: only in Deep, with the app's blur turned down. See [glassChrome].
+ */
+fun menusSolid(reduceDynamicBlur: Boolean): Boolean = reduceDynamicBlur && !neonFrost && !glassChrome
 
 /** The slab's alpha over the frost: [default], or Neon's own. */
 fun menuSlabAlpha(default: Float): Float = if (neonFrost) NEON_FROST_ALPHA else default

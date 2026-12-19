@@ -1,7 +1,9 @@
 package com.my.kizzy.gateway
 
+import com.darkvoidz.tunetable.data.discord.DiscordOAuthApi
 import com.my.kizzy.gateway.entities.Heartbeat
-import com.my.kizzy.gateway.entities.Identify.Companion.toIdentifyPayload
+import com.my.kizzy.gateway.entities.OAuthIdentify
+import com.my.kizzy.gateway.entities.Properties
 import com.my.kizzy.gateway.entities.Payload
 import com.my.kizzy.gateway.entities.Ready
 import com.my.kizzy.gateway.entities.Resume
@@ -77,10 +79,17 @@ import kotlin.time.Duration.Companion.seconds
  *    session is ready.
  */
 open class DiscordWebSocket(
+    /** An OAuth key, "Bearer …", from TuneTable's Authorize sign-in. */
     private val token: String,
-    private val os: String = "Android",
-    private val browser: String = "Discord Android",
-    private val device: String = "Generic Android Device",
+    private val os: String,
+    private val browser: String = "TuneTable",
+    private val device: String = "TuneTable",
+    /**
+     * Called when Discord closes the connection because it no longer accepts
+     * [token] (close code 4004) — an OAuth key that has run out, typically, which
+     * the caller renews and reconnects with.
+     */
+    private val onAuthFailed: (() -> Unit)? = null,
 ) : CoroutineScope {
     private val logger = Logger.getLogger(DiscordWebSocket::class.java.name)
     private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
@@ -210,7 +219,7 @@ open class DiscordWebSocket(
             try {
                 logger.info("Connecting to Discord Gateway at $url")
                 val session = client.webSocketSession(url) {
-                    header("User-Agent", "Discord-Android/314013;RNA")
+                    header("User-Agent", DiscordOAuthApi.USER_AGENT)
                     header("Accept-Language", "en-US")
                     header("Cache-Control", "no-cache")
                     header("Pragma", "no-cache")
@@ -236,6 +245,7 @@ open class DiscordWebSocket(
                 logger.warning(
                     "Gateway closed with code: ${reason?.code}, reason: ${reason?.message}",
                 )
+                if (reason?.code == AUTHENTICATION_FAILED) onAuthFailed?.invoke()
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
@@ -399,10 +409,9 @@ open class DiscordWebSocket(
         logger.info("Gateway: Sending $IDENTIFY")
         send(
             op = IDENTIFY,
-            d = token.toIdentifyPayload(
-                os = os,
-                browser = browser,
-                device = device,
+            d = OAuthIdentify(
+                token = token,
+                properties = Properties(os = os, browser = browser, device = device),
             ),
         )
     }
@@ -474,11 +483,9 @@ open class DiscordWebSocket(
                 d = json.encodeToJsonElement(d),
             ),
         )
-        if (op == IDENTIFY) {
-            logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
-        } else {
-            logger.info("Gateway sending payload: $payload")
-        }
+        // Only the op code: IDENTIFY and RESUME both carry the sign-in key,
+        // and nothing else sent here is worth a log line of its own.
+        logger.info("Gateway sending op=$op")
         socket.send(Frame.Text(payload))
         return true
     }
@@ -573,6 +580,9 @@ open class DiscordWebSocket(
     }
 
     companion object {
+        /** Discord's close code for a token it won't accept. */
+        private const val AUTHENTICATION_FAILED: Short = 4004
+
         private val INITIAL_RECONNECT_DELAY = 1.seconds
         private val MAX_RECONNECT_DELAY = 60.seconds
 

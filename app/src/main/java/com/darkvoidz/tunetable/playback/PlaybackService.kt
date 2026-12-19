@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.playback
 
+import com.darkvoidz.tunetable.data.settings.VinylSettings
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -20,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.FlagSet
 import androidx.media3.common.ForwardingPlayer
@@ -159,6 +161,7 @@ import com.darkvoidz.tunetable.data.sources.StreamFormat
 import com.darkvoidz.tunetable.data.sources.TrackMatcher
 import com.darkvoidz.tunetable.playback.smart.AutomixAnalysisSource
 import com.darkvoidz.tunetable.playback.smart.VersionAudioAligner
+import com.darkvoidz.tunetable.ui.player.PlatterSpeed
 import com.darkvoidz.tunetable.ui.player.discardBlockedAutoMixAmbient
 import com.darkvoidz.tunetable.ui.player.prefetchAutoMixArtwork
 import com.darkvoidz.tunetable.widget.MediaWidget
@@ -840,6 +843,14 @@ class PlaybackService : MediaLibraryService() {
         WearBridge.createSpeaker(this, scope, localPlayer = { player }, onChanged = { publishWidgetState() })
     }
 
+    /**
+     * A PC with TuneTable open as the speaker, over TuneTable Connect — the
+     * same model again. See [com.darkvoidz.tunetable.connect.PcSpeaker].
+     */
+    private val pcSpeaker by lazy {
+        com.darkvoidz.tunetable.connect.PhoneConnect.createSpeaker(localPlayer = { player }, onChanged = { publishWidgetState() })
+    }
+
     /** A WiiM speaker, reading each track from this phone. See [WiimPlayback]. */
     private val wiimPlayback: WiimPlayback by lazy {
         WiimPlayback(
@@ -850,9 +861,10 @@ class PlaybackService : MediaLibraryService() {
             streams = { wiimStreams },
             say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
             takeOver = {
-                // The watch hands back to the phone at once; Cast only when its
+                // The watch and Connect PC hand back to the phone at once; Cast only when its
                 // session has ended, long after the speaker has read the phone's player.
                 if (watchSpeaker.active) WearBridge.leaveWatchOutput()
+                if (pcSpeaker.active) com.darkvoidz.tunetable.connect.PhoneConnect.bringBack()
                 castPlayback.takeIf { it.active }?.let { cast ->
                     (cast.playWhenReady to cast.positionMs).also {
                         cast.release()
@@ -865,7 +877,7 @@ class PlaybackService : MediaLibraryService() {
     @Volatile private var wiimStreams: DataSource.Factory? = null
 
     /** Every remote speaker, as the one the session player reports. */
-    private val speakers by lazy { Speakers(listOf(castPlayback, watchSpeaker, wiimPlayback)) }
+    private val speakers by lazy { Speakers(listOf(castPlayback, watchSpeaker, pcSpeaker, wiimPlayback)) }
 
     /**
      * Binds playback to a Listen Together party, when there is one.
@@ -1023,6 +1035,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            // Music playing here keeps this phone findable by other devices.
+            com.darkvoidz.tunetable.connect.PhoneConnect.setPlayingHere(isPlaying)
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -2254,6 +2268,7 @@ class PlaybackService : MediaLibraryService() {
                     transitionFilterB.parkEcho()
                 }
             },
+            restoreAnalysis = { item -> trackAnalyzer.restore(item.mediaId) },
             analysisRunningFor = { item -> trackAnalyzer.isAnalysing(item.mediaId) },
             // The standby is still the spare when this runs — it only becomes
             // the session player at the handoff — so the incoming track is
@@ -2597,7 +2612,7 @@ class PlaybackService : MediaLibraryService() {
                 val canCrossfade = standbyPlayer != null &&
                     (activePlayer.isPlaying || activePlayer.playbackState == Player.STATE_READY)
 
-                if (!canCrossfade || standbyPlayer == null) {
+                if (!canCrossfade) {
                     val pos = alignedPosition(activePlayer.currentPosition)
                     val wasPlaying = activePlayer.playWhenReady
                     activePlayer.replaceMediaItem(currentIndex, targetMediaItem)
@@ -2625,7 +2640,8 @@ class PlaybackService : MediaLibraryService() {
             // The listener's speed, not the active player's: straight after an
             // Advanced Automix blend the active player is still easing off its
             // beatmatch stretch, and copying that would keep it for good.
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setPlaybackSpeed(VinylSettings.effectiveSpeed())
+            standbyPlayer.playbackParameters = standbyPlayer.playbackParameters.withPitch(VinylSettings.pitch)
             standbyPlayer.volume = 0f
             standbyPlayer.setMediaItems(newItems, currentIndex, alignedStartPos)
             spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
@@ -7516,7 +7532,7 @@ class PlaybackService : MediaLibraryService() {
                     if (playingRemotely) {
                         player?.currentMediaItem?.toSong()?.let {
                             val length = speakers.durationMs.takeIf { d -> d != C.TIME_UNSET && d > 0 }
-                                ?: (player?.duration ?: 0L)
+                                ?: (player.duration ?: 0L)
                             ListeningRecorder.onSample(it, length)
                         }
                     } else if (remoteSampling) {
@@ -7557,7 +7573,14 @@ class PlaybackService : MediaLibraryService() {
                 // cancelled or reset would cut into a fade it is running.
                 var faded: ExoPlayer? = null
                 try {
-                    val fadeDurationMs = if (AppSettings.sleepTimerFadeOut.value) SleepTimer.FADE_OUT_DURATION_MS else 0L
+                    val ending = SleepTimer.ending()
+                    if (ending == SleepTimerEnding.SPIN) {
+                        val wait = deadline - SystemClock.elapsedRealtime() - SleepTimer.SPIN_DOWN_MS
+                        if (wait > 0) delay(wait)
+                        spinDownForSleep()
+                        return@collectLatest
+                    }
+                    val fadeDurationMs = if (ending == SleepTimerEnding.FADE) SleepTimer.FADE_OUT_DURATION_MS else 0L
                     val totalRemaining = deadline - SystemClock.elapsedRealtime()
                     val waitBeforeFade = (totalRemaining - fadeDurationMs).coerceAtLeast(0L)
                     if (waitBeforeFade > 0) delay(waitBeforeFade)
@@ -7583,6 +7606,88 @@ class PlaybackService : MediaLibraryService() {
                 } finally {
                     faded?.volume = 1f
                 }
+            }
+        }
+        // "End of this song" with the spin-down: wind the record down over the
+        // song's last few seconds, so it comes to rest where the song ends.
+        // The song moving on by itself still pauses it (see the transition
+        // handler) if this never gets the chance — on a speaker, say.
+        scope.launch {
+            SleepTimer.afterTrack.collectLatest { armed ->
+                if (!armed) return@collectLatest
+                while (true) {
+                    val p = player
+                    if (p != null && p.isPlaying && !speakers.active &&
+                        SleepTimer.ending() == SleepTimerEnding.SPIN
+                    ) {
+                        val duration = p.duration
+                        if (duration != C.TIME_UNSET && duration > 0) {
+                            // In the song's own time: at 1.5x the last four
+                            // seconds of sound are six seconds of song.
+                            val speed = p.playbackParameters.speed.coerceAtLeast(0.1f)
+                            val leftMs = (duration - p.currentPosition) / speed
+                            if (leftMs <= SleepTimer.SPIN_DOWN_MS) {
+                                spinDownForSleep()
+                                return@collectLatest
+                            }
+                        }
+                    }
+                    delay(100L)
+                }
+            }
+        }
+    }
+
+    /**
+     * The spin-down: the record winds down like a turntable switched off,
+     * then playback pauses and the timer is retired.
+     *
+     * Speed and pitch fall together, as they do when a platter loses power —
+     * the "slowed and lower" sound is the whole effect, so this is the one
+     * place the pitch is deliberately not held. Starts from whatever the
+     * player was set to (the listener's speed, Lo-fi's slowing) and puts
+     * exactly that back afterwards, paused, so the next play sounds as it did.
+     *
+     * On a speaker (Cast, the watch) the phone's own player is held silent
+     * and has no say over the receiver's speed, so it pauses on the dot
+     * instead. Cancelled midway (the timer reset or turned off), it is put
+     * back at once and keeps playing.
+     */
+    private suspend fun spinDownForSleep() {
+        val p = player
+        if (p == null || speakers.active || !p.isPlaying) {
+            pauseActiveForSleep()
+            SleepTimer.cancel()
+            return
+        }
+        val base = p.playbackParameters
+        val baseVolume = p.volume
+        val start = SystemClock.elapsedRealtime()
+        try {
+            while (true) {
+                val progress = (SystemClock.elapsedRealtime() - start).toFloat() / SleepTimer.SPIN_DOWN_MS
+                if (progress >= 1f) break
+                val rate = SleepTimer.spinDownRate(progress)
+                p.playbackParameters = PlaybackParameters(
+                    (base.speed * rate).coerceAtLeast(SleepTimer.SPIN_DOWN_FLOOR / 2),
+                    (base.pitch * rate).coerceAtLeast(SleepTimer.SPIN_DOWN_FLOOR),
+                )
+                p.volume = baseVolume * SleepTimer.spinDownGain(progress)
+                PlatterSpeed.factor.value = rate
+                delay(SPIN_DOWN_STEP_MS)
+            }
+            p.volume = 0f
+            pauseActiveForSleep()
+            SleepTimer.cancel()
+        } finally {
+            p.playbackParameters = base
+            p.volume = baseVolume
+            // The record on screen coasts the rest of the way to a stop once
+            // paused; hand its speed back only after that has run out, so it
+            // doesn't jump up before it settles.
+            scope.launch {
+                delay(PLATTER_SETTLE_MS)
+                PlatterSpeed.factor.value = 1f
             }
         }
     }
@@ -7762,7 +7867,8 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applySettings(player: ExoPlayer) {
         player.skipSilenceEnabled = AppSettings.skipSilence.value
-        player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        player.setPlaybackSpeed(VinylSettings.effectiveSpeed())
+        player.playbackParameters = player.playbackParameters.withPitch(VinylSettings.pitch)
         // Restore persisted shuffle and repeat states on startup. Assign both
         // values: Android can destroy and recreate the service while retaining
         // this process, so QueueShuffle's process-wide object may still hold
@@ -8183,10 +8289,14 @@ class PlaybackService : MediaLibraryService() {
             // raw value over it would drop the incoming track back to its own
             // tempo halfway through a blend. The controller re-reads the setting
             // when it restores the rate, so the change still lands.
-            AppSettings.playbackSpeed.collect { speed ->
-                if (crossfade?.isTransitioning() == true) return@collect
-                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
-            }
+            // Lo-fi's slowing multiplies the listener's own speed, and drops
+            // the pitch with it — see [VinylSettings].
+            kotlinx.coroutines.flow.combine(AppSettings.playbackSpeed, VinylSettings.speed) { user, lofi -> user * lofi }
+                .collect { speed ->
+                    eachPlayer { it.playbackParameters = it.playbackParameters.withPitch(VinylSettings.pitch) }
+                    if (crossfade?.isTransitioning() == true) return@collect
+                    crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
+                }
         }
         scope.launch {
             lyricsSettingChanges(
@@ -8458,9 +8568,19 @@ class PlaybackService : MediaLibraryService() {
      * the socket every time the user typed a character into a button label.
      */
     private fun observeDiscord() {
+        // The key is renewed ahead of time while the service runs, for sessions
+        // that outlast it. Each new key restarts the wait.
+        scope.launch {
+            AppSettings.discordAuthorization.collectLatest { token ->
+                if (token.isEmpty()) return@collectLatest
+                val wait = com.darkvoidz.tunetable.data.discord.DiscordOAuth.millisUntilRenewal() ?: return@collectLatest
+                delay(wait)
+                com.darkvoidz.tunetable.data.discord.DiscordOAuth.freshAuthorization()
+            }
+        }
         scope.launch {
             combine(
-                AppSettings.discordToken,
+                AppSettings.discordAuthorization,
                 AppSettings.discordRpcEnabled,
             ) { token, enabled -> token.takeIf { enabled && it.isNotBlank() } }
                 .distinctUntilChanged()
@@ -8494,7 +8614,17 @@ class PlaybackService : MediaLibraryService() {
                     discordRpc = null
 
                     if (token == null) return@collectLatest
-                    discordRpc = DiscordRPC(this@PlaybackService, token)
+                    // A key close to running out is renewed before it's used. A
+                    // renewal changes AppSettings.discordAuthorization, which lands back
+                    // here with the new one, so this pass stops.
+                    val fresh = com.darkvoidz.tunetable.data.discord.DiscordOAuth.freshAuthorization()
+                    if (fresh != token) return@collectLatest
+                    discordRpc = DiscordRPC(this@PlaybackService, token) {
+                        // Discord turned the key down: renew it now. The new one
+                        // comes back through this collector and reconnects.
+                        scope.launch { com.darkvoidz.tunetable.data.discord.DiscordOAuth.freshAuthorization(force = true) }
+                    }
+
                     // A presence that only appeared at the next track change
                     // would make turning the switch on look like it had done
                     // nothing for the length of a song.
@@ -8712,6 +8842,8 @@ class PlaybackService : MediaLibraryService() {
         queueUndoMutationSettled = null
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()
+        com.darkvoidz.tunetable.connect.PhoneConnect.setPlayingHere(false)
+        com.darkvoidz.tunetable.connect.PhoneConnect.releaseSpeaker()
         // Let go of the receiver's player but leave its session alone: a
         // service that idles out while casting is not the listener choosing to
         // stop, and the next one picks the session up where it was.
@@ -10468,34 +10600,6 @@ class PlaybackService : MediaLibraryService() {
             .build()
     }
 
-    private fun MediaItem.withGridStyle(): MediaItem {
-        val currentExtras = mediaMetadata.extras ?: Bundle()
-        val newExtras = Bundle(currentExtras).apply {
-            putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT_AX, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT_AX, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT_LEGACY, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT_LEGACY, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.extras.CONTENT_STYLE_BROWSABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.extras.CONTENT_STYLE_PLAYABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putBoolean(EXTRA_CONTENT_STYLE_SUPPORTED, true)
-            putBoolean(EXTRA_CONTENT_STYLE_SUPPORTED_AX, true)
-        }
-        return buildUpon()
-            .setMediaMetadata(
-                mediaMetadata.buildUpon()
-                    .setIsBrowsable(true)
-                    .setIsPlayable(true)
-                    .setFolderType(MediaMetadata.FOLDER_TYPE_ALBUMS)
-                    .setExtras(newExtras)
-                    .build(),
-            )
-            .build()
-    }
-
     private fun ShelfItem.toMediaItemOrNull(): MediaItem? {
         val vid = videoId
         if (vid != null) {
@@ -10581,14 +10685,6 @@ class PlaybackService : MediaLibraryService() {
         const val MAX_AUTO_SEARCH_QUERY_CHARS = 200
         const val MAX_AUTO_SEARCH_CACHE_ENTRIES = 20
 
-        val ROOT_CHILDREN: List<String> = listOf(
-            MEDIA_QUICK_PICKS_ID,
-            MEDIA_RECENTS_ID,
-            MEDIA_PLAYLISTS_ID,
-            MEDIA_LIKED_ID,
-            MEDIA_MORE_ID,
-        )
-
         // Android Auto Content Style Hints
         const val EXTRA_CONTENT_STYLE_SUPPORTED = "android.media.browse.extra.CONTENT_STYLE_SUPPORTED"
         const val EXTRA_CONTENT_STYLE_SUPPORTED_AX = "androidx.media.contentstyle.CONTENT_STYLE_SUPPORTED"
@@ -10618,6 +10714,12 @@ class PlaybackService : MediaLibraryService() {
 
         /** How often played-seconds are sampled off the player. */
         const val PROGRESS_SAMPLE_MS = 5_000L
+
+        /** One step of the sleep timer's spin-down: smooth to the ear, a handful of changes a second to the audio path. */
+        const val SPIN_DOWN_STEP_MS = 40L
+
+        /** How long the player's record takes to coast to a stop once paused, plus a little. */
+        const val PLATTER_SETTLE_MS = 1_600L
 
         /** How often [driveDirectWindow] checks whether the next track's window has opened. */
         const val DIRECT_WINDOW_STEP_MS = 500L

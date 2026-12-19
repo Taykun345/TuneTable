@@ -5,9 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Tells Wi-Fi from mobile data, so the matching quality ceiling applies. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Finding WiiM speakers and SMB servers on the local network: hearing
-         multicast replies (SSDP, mDNS) and holding Wi-Fi up while a speaker
-         reads from this phone. Both install-time. -->
+    <!-- Finding WiiM speakers, SMB servers, and TuneTable Connect PCs on the local
+         network: hearing multicast replies/beacons (SSDP, mDNS) and holding Wi-Fi up
+         while a speaker reads from this phone. Both install-time. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -276,6 +276,27 @@
           swap the home-screen icon by enabling one alias and disabling the others
           (see AppIcon). Exactly one is enabled at a time; Default is the shipped one.
         -->
+        <!--
+          Where Discord's Authorize screen sends the user back after they approve
+          TuneTable (see DiscordOAuth). The scheme is the one Discord uses for
+          mobile apps: "discord-" and the application id, which must match
+          DiscordApplication.ID and the redirect on the application's OAuth2 page.
+        -->
+        <activity
+            android:name=".auth.DiscordAuthActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="discord-1582290230889680960" />
+            </intent-filter>
+        </activity>
+
         <activity-alias
             android:name=".LauncherDefault"
             android:enabled="true"
@@ -338,6 +359,34 @@
             android:exported="true"
             android:icon="@mipmap/ic_icon_label"
             android:roundIcon="@mipmap/ic_icon_label"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherPastel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_icon_cutout"
+            android:roundIcon="@mipmap/ic_icon_cutout"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherInk"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_icon_ink"
+            android:roundIcon="@mipmap/ic_icon_ink"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>

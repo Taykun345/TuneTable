@@ -10,6 +10,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.darkvoidz.tunetable.data.listentogether.ListenTogether
+import com.darkvoidz.tunetable.data.model.QueueTier
 import com.darkvoidz.tunetable.data.settings.AppSettings
 import com.darkvoidz.tunetable.data.settings.MixBlend
 import com.darkvoidz.tunetable.data.settings.MixDeck
@@ -26,6 +27,7 @@ import com.darkvoidz.tunetable.playback.loopmix.LoopMixSession
 import com.darkvoidz.tunetable.playback.loopmix.LoopRegion
 import com.darkvoidz.tunetable.playback.smart.CrossfadeMode
 import com.darkvoidz.tunetable.playback.smart.LoopMix
+import com.darkvoidz.tunetable.playback.smart.SetOrder
 import com.darkvoidz.tunetable.playback.smart.FILTER_ECHO_AT
 import com.darkvoidz.tunetable.playback.smart.FilterTransitionVariant
 import com.darkvoidz.tunetable.playback.smart.MixWaveform
@@ -155,6 +157,8 @@ class CrossfadeController(
      * them, and this class is the only place that already knows it.
      */
     private val requestAnalysis: (MediaItem, Long) -> Unit = { _, _ -> },
+    /** Loads an item's stored analysis without measuring it: free, so used on mobile data. */
+    private val restoreAnalysis: (MediaItem) -> Unit = {},
     /**
      * The low-pass and high-pass riding each side of a transition. This is what
      * makes a plan's
@@ -1097,6 +1101,7 @@ class CrossfadeController(
         // tempo, structure), so requiring a nonzero [AppSettings.crossfadeSeconds]
         // first would tie an automatic feature to a manual one it doesn't use.
         if (AppSettings.smartFadeEnabled.value) {
+            orderSet(player, duration)
             considerSmartTransition(duration)
             return
         }
@@ -1116,6 +1121,10 @@ class CrossfadeController(
             // pair would otherwise have used against silence instead — see
             // [beginSleepFadeOut]. No arm-lead margin: nothing is buffering.
             if (remaining > fade) return
+            // The spin-down is the service's to run, over the song's last
+            // seconds; a fade on top would only take the volume out from
+            // under it.
+            if (spinsDown()) return
             beginSleepFadeOut(fade)
             return
         }
@@ -1313,6 +1322,7 @@ class CrossfadeController(
             // timer means there is no next track, so run the same fade-out
             // against silence instead — see [beginSleepFadeOut].
             if (remaining > 0L) return
+            if (spinsDown()) return
             beginSleepFadeOut(fade)
             return
         }
@@ -1340,6 +1350,62 @@ class CrossfadeController(
             renderStyle = renderFor(plan, advanced),
             plan = plan,
         )
+    }
+
+    /** The song the set order was last decided for, so each song decides once. */
+    private var setOrderedFor: String? = null
+
+    /**
+     * DJ set order (see [SetOrder]): among the next few songs AutoPlay queued,
+     * or of a shuffled album or playlist, brings the one that mixes best out
+     * of this song to the front.
+     *
+     * Songs move only among their own kind: anything the listener queued keeps
+     * its place, an unshuffled album or playlist keeps its order, and nothing
+     * is added, so the radio's language and mood carry on unchanged. Decided once per song,
+     * [SET_ORDER_LEAD_MS] before its end, which is ahead of the next song's
+     * resolve and of the blend being armed.
+     *
+     * The later candidates are measured ahead of time off mobile data, and on
+     * it only when the listener allowed that in Settings; otherwise only
+     * analyses already on hand are used, so this never spends data the
+     * listener did not expect.
+     */
+    private fun orderSet(player: ExoPlayer, duration: Long) {
+        val currentItem = player.currentMediaItem ?: return
+        if (setOrderedFor == currentItem.mediaId) return
+        if (player.shuffleModeEnabled || currentItem.isVideoOrigin) return
+        val start = player.currentMediaItemIndex + 1
+        if (player.nextMediaItemIndex != start) return
+        // AutoPlay's songs always; a shuffled album or playlist's too, since
+        // its order is random anyway. Each only among its own kind, and never
+        // past a song the listener queued themselves.
+        val tier = player.getMediaItemAt(start).queueTier
+        val movable = tier == QueueTier.AUTOPLAY ||
+            (tier == QueueTier.CONTEXT && QueueShuffle.enabled.value)
+        if (!movable) return
+        val candidates = (start until minOf(player.mediaItemCount, start + SetOrder.LOOKAHEAD))
+            .takeWhile { player.getMediaItemAt(it).let { item -> item.queueTier == tier && !item.isVideoOrigin } }
+        if (candidates.size < 2) return
+        // The next song first, so measuring the others never delays the pair
+        // that is going to be mixed either way.
+        requestAnalysisAround(player, duration)
+        val measure = AppSettings.meteredConnection.value != true ||
+            AppSettings.automixLookAheadOnMobileData.value
+        candidates.drop(1).forEach { index ->
+            val item = player.getMediaItemAt(index)
+            if (measure) requestAnalysis(item, queuedDurationMs(item)) else restoreAnalysis(item)
+        }
+        if (duration - player.currentPosition > SET_ORDER_LEAD_MS) return
+        setOrderedFor = currentItem.mediaId
+        val choice = SetOrder.pick(
+            analysisFor(currentItem),
+            candidates.map { index -> analysisFor(player.getMediaItemAt(index)).takeIf { it.isUsable } },
+        )
+        if (choice <= 0) return
+        val from = candidates[choice]
+        Log.d(TAG, "Set order: ${player.getMediaItemAt(from).mediaId} moves up to play after ${currentItem.mediaId}")
+        player.moveMediaItem(from, start)
     }
 
     private fun renderFor(plan: TransitionPlan, advanced: Boolean) = Render(
@@ -1562,7 +1628,7 @@ class CrossfadeController(
         // Stacks on top of the listener's speed control rather than replacing
         // it, so a beatmatched transition and "play everything at 1.25x" don't
         // fight each other. Undone in [finish].
-        into.setPlaybackSpeed((AppSettings.playbackSpeed.value * incomingPlaybackRate).toFloat())
+        into.setPlaybackSpeed((com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() * incomingPlaybackRate).toFloat())
         into.volume = 0f
         // Before `prepare`, so the standby's per-player audio state is right
         // for the incoming track from its very first decoded frame rather than
@@ -1771,7 +1837,7 @@ class CrossfadeController(
         // on the incoming tempo.
         if (rampSteps > 0 && rampStep < rampSteps) {
             rampStep = rampSteps
-            out.setPlaybackSpeed((AppSettings.playbackSpeed.value * outgoingPlaybackRate).toFloat())
+            out.setPlaybackSpeed((com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() * outgoingPlaybackRate).toFloat())
         }
         outgoingAnalysis = out.currentMediaItem?.let(analysisFor) ?: TrackAnalysis()
         incomingAnalysis = into.currentMediaItem?.let(analysisFor) ?: TrackAnalysis()
@@ -2448,6 +2514,10 @@ class CrossfadeController(
      * coming, and preparing a second decoder just to throw it away the moment
      * the fade ends wastes exactly the work this exists to skip.
      */
+    /** Whether the sleep timer ends with the spin-down, which the service runs instead of a fade. */
+    private fun spinsDown(): Boolean =
+        SleepTimer.ending() == SleepTimerEnding.SPIN
+
     private fun beginSleepFadeOut(fade: Long) {
         val out = active()
         sleepFadeMs = fade.coerceAtLeast(1L)
@@ -2566,7 +2636,7 @@ class CrossfadeController(
     /** Why [current] -> [next] can't be a loop mix right now, or null when it can. */
     private fun loopRefusalFor(player: ExoPlayer, current: MediaItem, next: MediaItem, state: SmartAnalysis): String? = when {
         !LoopMixRenderer.available -> "no renderer"
-        AppSettings.playbackSpeed.value != 1f -> "playback speed is not 1x"
+        com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() != 1f -> "playback speed is not 1x"
         player.skipSilenceEnabled -> "skip silence is on"
         SleepTimer.afterTrack.value -> "sleep timer"
         state.current != TrackAnalysisState.ANALYSED || state.next != TrackAnalysisState.ANALYSED -> "waiting on analysis"
@@ -2740,7 +2810,7 @@ class CrossfadeController(
         into.skipSilenceEnabled = false
         into.repeatMode = out.repeatMode
         into.shuffleModeEnabled = false
-        into.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        into.setPlaybackSpeed(com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed())
         // Silent through its own sink until the handover, so the player's
         // volume stays where the listener's ear expects it.
         into.volume = 1f
@@ -3206,7 +3276,7 @@ class CrossfadeController(
         // the session: a hold left on it would pause every track at its end.
         player.pauseAtEndOfMediaItems = false
         player.volume = 1f
-        player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        player.setPlaybackSpeed(com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed())
     }
 
     // ---- Numbers ------------------------------------------------------------
@@ -3763,7 +3833,7 @@ class CrossfadeController(
         nudgeUntil = now + (abs(median) / (base * abs(factor - 1f)) * 1000).roundToLong().coerceIn(1L, MAX_NUDGE_MS)
     }
 
-    private fun incomingBaseSpeed(): Float = (AppSettings.playbackSpeed.value * incomingPlaybackRate).toFloat()
+    private fun incomingBaseSpeed(): Float = (com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() * incomingPlaybackRate).toFloat()
 
     /**
      * How far the incoming beat sits ahead (positive) or behind the outgoing
@@ -3849,7 +3919,7 @@ class CrossfadeController(
     private fun beginEase(player: ExoPlayer, rate: Double, analysis: TrackAnalysis) {
         val stretch = rate - 1.0
         if (abs(stretch) < EASE_DONE) {
-            player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            player.setPlaybackSpeed(com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed())
             return
         }
         val beat = when {
@@ -3865,7 +3935,7 @@ class CrossfadeController(
         easeNextAtMs = player.currentPosition + easeStepMs
         easing = player
         // Drops any phase-lock nudge still in flight back onto the plain stretch.
-        player.setPlaybackSpeed((AppSettings.playbackSpeed.value * rate).toFloat())
+        player.setPlaybackSpeed((com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() * rate).toFloat())
     }
 
     /**
@@ -3893,7 +3963,7 @@ class CrossfadeController(
             endEase(clickless = false)
             return
         }
-        player.setPlaybackSpeed((AppSettings.playbackSpeed.value * easeRate).toFloat())
+        player.setPlaybackSpeed((com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() * easeRate).toFloat())
         easeNextAtMs += easeStepMs
     }
 
@@ -3909,7 +3979,7 @@ class CrossfadeController(
         if (due <= rampStep) return
         rampStep = due
         val rate = 1.0 + (outgoingPlaybackRate - 1.0) * due / rampSteps
-        out.setPlaybackSpeed((AppSettings.playbackSpeed.value * rate).toFloat())
+        out.setPlaybackSpeed((com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed() * rate).toFloat())
     }
 
     /** Beats a tempo change of [rate] takes at [TEMPO_STEP_PER_BEAT]; 0 for none. */
@@ -3923,12 +3993,12 @@ class CrossfadeController(
         val player = easing ?: return
         easing = null
         if (clickless) {
-            setPlaybackSpeedClickless(player, AppSettings.playbackSpeed.value)
+            setPlaybackSpeedClickless(player, com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed())
         } else {
             softSpeedJob?.cancel()
             softSpeedJob = null
             player.volume = 1f
-            player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            player.setPlaybackSpeed(com.darkvoidz.tunetable.data.settings.VinylSettings.effectiveSpeed())
         }
     }
 
@@ -3986,6 +4056,13 @@ class CrossfadeController(
 
         /** How far ahead of a transition its waveforms start decoding. */
         const val MIX_PREFETCH_MS = 30_000L
+
+        /**
+         * How long before a song's end the set order is decided: ahead of the
+         * next song's resolve ([DirectSourceGate.WINDOW_MS] before the blend)
+         * and of the blend being armed.
+         */
+        const val SET_ORDER_LEAD_MS = 90_000L
 
         /** How often a paused track's seek-bar marker is re-planned. */
         const val PAUSED_MARKER_STEP_MS = 1_000L

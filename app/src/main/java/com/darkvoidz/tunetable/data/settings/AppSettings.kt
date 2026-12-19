@@ -135,6 +135,12 @@ enum class AccentMode {
     /** The app icon's coral-to-purple gradient. */
     ICON,
 
+    /**
+     * No accent at all, as BitChord looked (issue #9): white highlights on a
+     * plain black page in the dark theme, black on white in the light one.
+     */
+    NONE,
+
     /** One of the phone's own system colours (Android 12 and later). */
     SYSTEM,
 
@@ -152,7 +158,19 @@ enum class ThemeMode(val label: String) {
  * app first set its type, every weight its own and spaced tight; [SYSTEM] is
  * the phone's own font, on the same scale.
  */
-enum class AppFont { DEFAULT, LEGACY, SYSTEM }
+enum class AppFont {
+    DEFAULT, LEGACY, SYSTEM,
+
+    /** A font file the user picked, copied into the app — see [AppSettings.importCustomFont]. */
+    CUSTOM,
+}
+
+/**
+ * How the app is laid out. [TUNETABLE] is the app as it has been; [PANORAMA] is the
+ * desktop's Panorama on the phone: the sections as big thin lowercase words, flat lists,
+ * square tiles, colours from the song playing and the full-art player.
+ */
+enum class AppLayout { TUNETABLE, PANORAMA }
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -308,9 +326,13 @@ object AppSettings {
      * See [com.darkvoidz.tunetable.playback.smart.TransitionPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
+
+    /** Whether Automix's DJ set order may measure upcoming AutoPlay songs on mobile data. */
+    val automixLookAheadOnMobileData = MutableStateFlow(false)
     private val _autoMixArtwork = MutableStateFlow(AutoMixArtworkPreferences())
     val autoMixArtwork = _autoMixArtwork.asStateFlow()
-    val sleepTimerFadeOut = MutableStateFlow(true)
+    /** How the sleep timer ends playback: see [com.darkvoidz.tunetable.playback.SleepTimerEnding]. */
+    val sleepTimerEnding = MutableStateFlow(com.darkvoidz.tunetable.playback.SleepTimerEnding.SPIN)
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
@@ -462,6 +484,27 @@ object AppSettings {
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
 
+    /** How the app is laid out: the TuneTable layout or Panorama. See [AppLayout]. */
+    val appLayout = MutableStateFlow(AppLayout.TUNETABLE)
+
+    /** Panorama only: swipe between the big words at the top, or a text tab bar. */
+    val panoramaTabBar = MutableStateFlow(false)
+
+    /** Panorama only: colour the pages from the song playing, or from the accent. */
+    val panoramaSongColours = MutableStateFlow(true)
+
+    /** Panorama only: the playing song's cover, faint, behind the pages, drifting as they're swiped. */
+    val panoramaCoverBehind = MutableStateFlow(true)
+
+    /** Panorama only: when the song has an animated cover, play it behind the pages instead of the still one. */
+    val panoramaCoverBehindAnimated = MutableStateFlow(true)
+
+    /** Panorama only: the playing song's name, huge and faint, sliding slowly behind Home. */
+    val panoramaDriftingTitle = MutableStateFlow(true)
+
+    /** Panorama only: after a minute untouched while playing, the cover fills the screen. Off unless chosen. */
+    val panoramaIdleScreen = MutableStateFlow(false)
+
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
 
@@ -574,6 +617,26 @@ object AppSettings {
      */
     val disableBlendEffects = MutableStateFlow(false)
 
+    /**
+     * Shows each tab's name under its icon in the floating tab bar: Settings →
+     * Appearance → Tab names. Off by default (icons only). The bar keeps its
+     * size either way: the icon gets smaller to make room for the name.
+     */
+    val tabLabels = MutableStateFlow(false)
+
+    /**
+     * Stretches the floating tab bar to the mini player's width, its tabs
+     * spread evenly across it: Settings → Appearance → Wide tab bar. Off by
+     * default (the bar only as wide as its icons).
+     */
+    val wideTabBar = MutableStateFlow(false)
+
+    /**
+     * Settings → Appearance → Reduce blur: the tab bar, mini player and menus solid in every
+     * style, as Deep draws them, for phones the frost slows down.
+     */
+    val reduceBlur = MutableStateFlow(false)
+
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
     val liquidGlass: StateFlow<Boolean> = MutableStateFlow(false)
 
@@ -583,14 +646,6 @@ object AppSettings {
      * option, honoured only while [liquidGlass] is on.
      */
     val glassPerformance: StateFlow<Boolean> = MutableStateFlow(false)
-
-    /**
-     * Blurs what scrolls under the status bar and the top controls, easing out
-     * just below them, instead of fading it to the page colour. A Liquid Glass
-     * option, honoured only while [liquidGlass] is on. Off by default: it costs
-     * frames. Reduce dynamic blur overrides it.
-     */
-    val progressiveBlur: StateFlow<Boolean> = MutableStateFlow(false)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
@@ -670,6 +725,57 @@ object AppSettings {
      * [NowPlayingScreen][com.darkvoidz.tunetable.ui.player.NowPlayingScreen].
      */
     val fullBleedArtwork = MutableStateFlow(false)
+
+    /**
+     * Turntable mode: the one switch every vinyl feature hangs off, on its own
+     * page at the top of Settings. Off, the app looks and sounds as it did
+     * before 2.0 — the record player, Vinyl sound, the ☕ button, the Home
+     * record cards, the spin-down and the Now spinning card all stand down —
+     * while each feature's own choice below is kept for when it comes back on.
+     *
+     * Off in Panorama too, whatever [turntableOnSetting] says: Panorama's
+     * player has no record to spin, so the mode stands down there and comes
+     * back with the TuneTable layout.
+     */
+    val turntableOn = MutableStateFlow(false)
+
+    /** Turntable mode as chosen on its page; [turntableOn] is what applies, after Panorama. */
+    val turntableOnSetting = MutableStateFlow(false)
+
+    /** Turntable page: the player's cover as a record. Read [turntableMode], which also weighs [turntableOn]. */
+    val turntableRecordSetting = MutableStateFlow(true)
+
+    /** Turntable page: the ☕ Lo-fi button on the player. Read [lofiButtonShown]. */
+    val turntableLofiButtonSetting = MutableStateFlow(true)
+
+    /** Turntable page: the Crate digging and Record shelf cards on Home. Read [recordRoomShown]. */
+    val turntableHomeCardsSetting = MutableStateFlow(true)
+
+    /** Turntable page: Share in the player as the Now spinning picture. Read [nowSpinningShown]. */
+    val turntableShareCardSetting = MutableStateFlow(true)
+
+    /** The player's cover as a record on a turntable — see TurntableDeck. Turntable mode and its own switch both on. */
+    val turntableMode = MutableStateFlow(false)
+
+    /** Whether the player shows the ☕ Lo-fi button. */
+    val lofiButtonShown = MutableStateFlow(false)
+
+    /** Whether Home shows the Crate digging and Record shelf cards. */
+    val recordRoomShown = MutableStateFlow(false)
+
+    /** Whether Share in the player makes the Now spinning picture rather than sending a link. */
+    val nowSpinningShown = MutableStateFlow(false)
+
+    /** Works the features' on/off out again from Turntable mode and their own switches. */
+    private fun refreshTurntable() {
+        val on = turntableOnSetting.value && appLayout.value != AppLayout.PANORAMA
+        turntableOn.value = on
+        turntableMode.value = on && turntableRecordSetting.value
+        lofiButtonShown.value = on && turntableLofiButtonSetting.value
+        recordRoomShown.value = on && turntableHomeCardsSetting.value
+        // Not tied to Turntable mode: the card is wanted with it off too.
+        nowSpinningShown.value = turntableShareCardSetting.value
+    }
 
     /**
      * The album and playlist page's answer to [fullBleedArtwork]: the sleeve
@@ -760,6 +866,8 @@ object AppSettings {
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
     val librarySort = MutableStateFlow(LibrarySort.DEFAULT)
+    /** The Library page itself: rows (the default) or a grid of covers. */
+    val libraryViewType = MutableStateFlow(LibraryViewType.LIST)
 
     /**
      * Each album/playlist page's track-list order, keyed by browse id —
@@ -847,7 +955,15 @@ object AppSettings {
      * Only the mirror is here — the persisted copy is encrypted, because unlike
      * a scrobbler key this one is the account itself.
      */
-    val discordToken = MutableStateFlow("")
+    /**
+     * The Authorization header value for the Discord account — "Bearer" and an
+     * OAuth key limited to showing presence — or "" when there is none. See
+     * DiscordOAuth.
+     */
+    val discordAuthorization = MutableStateFlow("")
+
+    /** The old token sign-in was dropped in 2.0, and the user hasn't authorized again yet. */
+    val discordReauthorize = MutableStateFlow(false)
 
     /**
      * Who the token belongs to, cached at login. Kept so the settings screen
@@ -1010,7 +1126,10 @@ object AppSettings {
      */
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("tunetable_settings", Context.MODE_PRIVATE)
+        customFontDir = java.io.File(context.filesDir, "fonts")
         this.authStore = authStore
+        // Before readAll(), which reads the Discord key out of it.
+        com.darkvoidz.tunetable.data.discord.DiscordOAuth.init(context)
         moveSecretsOutOfSettings()
         com.darkvoidz.tunetable.data.spotify.LocalPlaylistStore.init(context)
         com.darkvoidz.tunetable.data.OfflinePlaylists.init(
@@ -1079,11 +1198,21 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        automixLookAheadOnMobileData.value = prefs.getBoolean(KEY_AUTOMIX_LOOK_AHEAD_MOBILE, false)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
             miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
         )
-        sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
+        // Before 2.0 this was one on/off "fade out" switch. Someone who had
+        // turned it off chose a plain stop, and keeps it; everyone else gets
+        // 2.0's spin-down.
+        sleepTimerEnding.value = prefs.getString(KEY_SLEEP_TIMER_ENDING, null)
+            ?.let { name -> runCatching { com.darkvoidz.tunetable.playback.SleepTimerEnding.valueOf(name) }.getOrNull() }
+            ?: if (prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)) {
+                com.darkvoidz.tunetable.playback.SleepTimerEnding.SPIN
+            } else {
+                com.darkvoidz.tunetable.playback.SleepTimerEnding.STOP
+            }
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
@@ -1122,9 +1251,21 @@ object AppSettings {
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
+        customFontName.value = prefs.getString(KEY_CUSTOM_FONT_NAME, null)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
+            // A custom font whose file has gone (cleared storage) falls back to the default.
+            .let { if (it == AppFont.CUSTOM && customFontFile() == null) AppFont.DEFAULT else it }
+        appLayout.value = runCatching {
+            AppLayout.valueOf(prefs.getString(KEY_APP_LAYOUT, null) ?: AppLayout.TUNETABLE.name)
+        }.getOrDefault(AppLayout.TUNETABLE)
+        panoramaTabBar.value = prefs.getBoolean(KEY_PANORAMA_TAB_BAR, false)
+        panoramaSongColours.value = prefs.getBoolean(KEY_PANORAMA_SONG_COLOURS, true)
+        panoramaCoverBehind.value = prefs.getBoolean(KEY_PANORAMA_COVER_BEHIND, true)
+        panoramaCoverBehindAnimated.value = prefs.getBoolean(KEY_PANORAMA_COVER_BEHIND_ANIMATED, true)
+        panoramaDriftingTitle.value = prefs.getBoolean(KEY_PANORAMA_DRIFTING_TITLE, true)
+        panoramaIdleScreen.value = prefs.getBoolean(KEY_PANORAMA_IDLE_SCREEN, false)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
@@ -1156,6 +1297,9 @@ object AppSettings {
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
+        tabLabels.value = prefs.getBoolean(KEY_TAB_LABELS, false)
+        wideTabBar.value = prefs.getBoolean(KEY_WIDE_TAB_BAR, false)
+        reduceBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         accentMode.value = prefs.getString(KEY_ACCENT_MODE, null)
             ?.let { saved -> AccentMode.entries.firstOrNull { it.name == saved } }
             ?: AccentMode.ICON
@@ -1180,6 +1324,15 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, false)
+        // Turntable mode is new in this version. Anyone who already had the
+        // record on the player keeps it, and with it everything else vinyl;
+        // anyone who didn't starts with it off.
+        turntableOnSetting.value = prefs.getBoolean(KEY_TURNTABLE_ON, prefs.getBoolean(KEY_TURNTABLE_MODE, false))
+        turntableRecordSetting.value = prefs.getBoolean(KEY_TURNTABLE_RECORD, true)
+        turntableLofiButtonSetting.value = prefs.getBoolean(KEY_TURNTABLE_LOFI_BUTTON, true)
+        turntableHomeCardsSetting.value = prefs.getBoolean(KEY_TURNTABLE_HOME_CARDS, true)
+        turntableShareCardSetting.value = prefs.getBoolean(KEY_TURNTABLE_SHARE_CARD, true)
+        refreshTurntable()
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, true)
         // The retired Mesh and Legacy themes (and no choice at all) follow the app.
@@ -1219,6 +1372,7 @@ object AppSettings {
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
+        libraryViewType.value = readLibraryViewType(KEY_LIBRARY_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
             ?: LibrarySort.DEFAULT
@@ -1245,7 +1399,19 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
-        discordToken.value = authStore.discordToken.orEmpty()
+        // Before 2.0 the app read the account's own login token out of Discord's
+        // web page. That token is dropped here, never used again, and the user
+        // is asked to authorize TuneTable the proper way instead.
+        if (authStore.dropLegacyDiscordToken()) {
+            prefs.edit()
+                .putBoolean(KEY_DISCORD_REAUTHORIZE, true)
+                .remove(KEY_DISCORD_USERNAME)
+                .remove(KEY_DISCORD_NAME)
+                .remove(KEY_DISCORD_AVATAR)
+                .apply()
+        }
+        discordReauthorize.value = prefs.getBoolean(KEY_DISCORD_REAUTHORIZE, false)
+        discordAuthorization.value = com.darkvoidz.tunetable.data.discord.DiscordOAuth.storedAuthorization()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
         discordAvatar.value = prefs.getString(KEY_DISCORD_AVATAR, "").orEmpty()
@@ -1408,6 +1574,11 @@ object AppSettings {
         prefs.edit().putInt(KEY_CROSSFADE, value).apply()
     }
 
+    fun setAutomixLookAheadOnMobileData(value: Boolean) {
+        automixLookAheadOnMobileData.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_LOOK_AHEAD_MOBILE, value).apply()
+    }
+
     fun setSmartFadeEnabled(value: Boolean) {
         if (smartFadeEnabled.value != value) {
             val previous = _autoMixArtwork.value
@@ -1445,9 +1616,9 @@ object AppSettings {
     private fun artworkCutoff(previous: Long): Long =
         maxOf(previous, AutoMixVisualFeed.state.value?.generation ?: 0L)
 
-    fun setSleepTimerFadeOut(value: Boolean) {
-        sleepTimerFadeOut.value = value
-        prefs.edit().putBoolean(KEY_SLEEP_TIMER_FADE_OUT, value).apply()
+    fun setSleepTimerEnding(value: com.darkvoidz.tunetable.playback.SleepTimerEnding) {
+        sleepTimerEnding.value = value
+        prefs.edit().putString(KEY_SLEEP_TIMER_ENDING, value.name).apply()
     }
 
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
@@ -1576,6 +1747,88 @@ object AppSettings {
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
     }
 
+    private var customFontDir: java.io.File? = null
+
+    /** The picked font's file name, as shown in Settings, or null if none was ever picked. */
+    val customFontName = MutableStateFlow<String?>(null)
+
+    /** Bumped each time a new custom font is imported, so the theme reloads it. */
+    val customFontVersion = MutableStateFlow(0)
+
+    /** The imported custom font, or null if there is none. */
+    fun customFontFile(): java.io.File? =
+        customFontDir?.let { java.io.File(it, CUSTOM_FONT_FILE) }?.takeIf { it.isFile && it.length() > 0 }
+
+    /**
+     * Copies the font at [uri] into the app and switches to it. False, changing
+     * nothing, if it can't be read or isn't a font Android can draw.
+     */
+    fun importCustomFont(context: Context, uri: android.net.Uri, displayName: String?): Boolean {
+        val dir = customFontDir ?: return false
+        val incoming = java.io.File(dir, "$CUSTOM_FONT_FILE.new")
+        val ok = runCatching {
+            dir.mkdirs()
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                incoming.outputStream().use { input.copyTo(it) }
+            } ?: return@runCatching false
+            // A file Android can't parse comes back null here rather than throwing.
+            android.graphics.Typeface.Builder(incoming).build() != null
+        }.getOrDefault(false)
+        if (!ok) {
+            incoming.delete()
+            return false
+        }
+        val target = java.io.File(dir, CUSTOM_FONT_FILE)
+        target.delete()
+        if (!incoming.renameTo(target)) {
+            incoming.delete()
+            return false
+        }
+        customFontName.value = displayName
+        prefs.edit().putString(KEY_CUSTOM_FONT_NAME, displayName).apply()
+        customFontVersion.value++
+        setAppFont(AppFont.CUSTOM)
+        return true
+    }
+
+    fun setAppLayout(value: AppLayout) {
+        appLayout.value = value
+        prefs.edit().putString(KEY_APP_LAYOUT, value.name).apply()
+        // Turntable mode stands down in Panorama and comes back with TuneTable.
+        refreshTurntable()
+        VinylSettings.refresh()
+    }
+
+    fun setPanoramaTabBar(value: Boolean) {
+        panoramaTabBar.value = value
+        prefs.edit().putBoolean(KEY_PANORAMA_TAB_BAR, value).apply()
+    }
+
+    fun setPanoramaCoverBehind(value: Boolean) {
+        panoramaCoverBehind.value = value
+        prefs.edit().putBoolean(KEY_PANORAMA_COVER_BEHIND, value).apply()
+    }
+
+    fun setPanoramaCoverBehindAnimated(value: Boolean) {
+        panoramaCoverBehindAnimated.value = value
+        prefs.edit().putBoolean(KEY_PANORAMA_COVER_BEHIND_ANIMATED, value).apply()
+    }
+
+    fun setPanoramaDriftingTitle(value: Boolean) {
+        panoramaDriftingTitle.value = value
+        prefs.edit().putBoolean(KEY_PANORAMA_DRIFTING_TITLE, value).apply()
+    }
+
+    fun setPanoramaIdleScreen(value: Boolean) {
+        panoramaIdleScreen.value = value
+        prefs.edit().putBoolean(KEY_PANORAMA_IDLE_SCREEN, value).apply()
+    }
+
+    fun setPanoramaSongColours(value: Boolean) {
+        panoramaSongColours.value = value
+        prefs.edit().putBoolean(KEY_PANORAMA_SONG_COLOURS, value).apply()
+    }
+
     fun setReduceAnimation(value: Boolean) {
         reduceAnimation.value = value
         if (value) highPerformanceMode.value = false
@@ -1681,6 +1934,12 @@ object AppSettings {
         prefs.edit().putString(KEY_ACCENT_MODE, AccentMode.ICON.name).apply()
     }
 
+    /** No accent: plain light and dark. */
+    fun setAccentNone() {
+        accentMode.value = AccentMode.NONE
+        prefs.edit().putString(KEY_ACCENT_MODE, AccentMode.NONE.name).apply()
+    }
+
     fun setAccentStyle(style: AccentStyle) {
         accentStyle.value = style
         prefs.edit().putString(KEY_ACCENT_STYLE, style.name).apply()
@@ -1709,6 +1968,21 @@ object AppSettings {
     fun setDisableBlendEffects(value: Boolean) {
         disableBlendEffects.value = value
         prefs.edit().putBoolean(KEY_DISABLE_BLEND_EFFECTS, value).apply()
+    }
+
+    fun setReduceBlur(value: Boolean) {
+        reduceBlur.value = value
+        prefs.edit().putBoolean(KEY_REDUCE_BLUR, value).apply()
+    }
+
+    fun setWideTabBar(value: Boolean) {
+        wideTabBar.value = value
+        prefs.edit().putBoolean(KEY_WIDE_TAB_BAR, value).apply()
+    }
+
+    fun setTabLabels(value: Boolean) {
+        tabLabels.value = value
+        prefs.edit().putBoolean(KEY_TAB_LABELS, value).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -1881,6 +2155,32 @@ object AppSettings {
         prefs.edit().putString(KEY_SIGNATURE_API_URL, normalized).apply()
     }
 
+    fun setTurntableOn(value: Boolean) {
+        turntableOnSetting.value = value
+        prefs.edit().putBoolean(KEY_TURNTABLE_ON, value).apply()
+        refreshTurntable()
+        // Vinyl sound is heard only in Turntable mode.
+        VinylSettings.refresh()
+    }
+
+    fun setTurntableRecord(value: Boolean) {
+        turntableRecordSetting.value = value
+        prefs.edit().putBoolean(KEY_TURNTABLE_RECORD, value).apply()
+        refreshTurntable()
+    }
+
+    fun setTurntableLofiButton(value: Boolean) {
+        turntableLofiButtonSetting.value = value
+        prefs.edit().putBoolean(KEY_TURNTABLE_LOFI_BUTTON, value).apply()
+        refreshTurntable()
+    }
+
+    fun setTurntableHomeCards(value: Boolean) {
+        turntableHomeCardsSetting.value = value
+        prefs.edit().putBoolean(KEY_TURNTABLE_HOME_CARDS, value).apply()
+        refreshTurntable()
+    }
+
     fun setFullBleedArtwork(value: Boolean) {
         fullBleedArtwork.value = value
         prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
@@ -1943,21 +2243,6 @@ object AppSettings {
         // belong to the account that just left and must not be sent under the
         // next one, nor left on disk for it to find.
         if (value.isBlank()) ScrobbleRetry.clearLastFm()
-    }
-
-    fun setLastfmApiKey(value: String) {
-        lastfmApiKey.value = value
-        putSecret(KEY_LASTFM_API_KEY, value)
-    }
-
-    fun setLastfmSecret(value: String) {
-        lastfmSecret.value = value
-        putSecret(KEY_LASTFM_SECRET, value)
-    }
-
-    fun setLastfmEndpoint(value: String) {
-        lastfmEndpoint.value = value
-        prefs.edit().putString(KEY_LASTFM_ENDPOINT, value).apply()
     }
 
     fun setSpotifySpdcToken(value: String) {
@@ -2067,10 +2352,18 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, value).apply()
     }
 
-    /** Writes through to the encrypted store; pass "" to disconnect. */
-    fun setDiscordToken(value: String) {
-        discordToken.value = value
-        authStore.discordToken = value.ifEmpty { null }
+    /** The key DiscordOAuth holds, mirrored for the screens and the service; "" to disconnect. */
+    fun setDiscordAuthorization(value: String) {
+        discordAuthorization.value = value
+        if (value.isNotEmpty() && discordReauthorize.value) {
+            discordReauthorize.value = false
+            prefs.edit().remove(KEY_DISCORD_REAUTHORIZE).apply()
+        }
+    }
+
+    fun dismissDiscordReauthorize() {
+        discordReauthorize.value = false
+        prefs.edit().remove(KEY_DISCORD_REAUTHORIZE).apply()
     }
 
     fun setDiscordAccount(username: String, name: String, avatar: String?) {
@@ -2162,6 +2455,11 @@ object AppSettings {
     fun setDownloadedMusicSort(value: LocalMusicSort) {
         downloadedMusicSort.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_SORT, value.name).apply()
+    }
+
+    fun setLibraryViewType(value: LibraryViewType) {
+        libraryViewType.value = value
+        prefs.edit().putString(KEY_LIBRARY_VIEW_TYPE, value.name).apply()
     }
 
     fun setLibrarySort(value: LibrarySort) {
@@ -2328,9 +2626,9 @@ object AppSettings {
         return stored.split(",").filter { it.isNotBlank() }
     }
 
-    /** Forgets the account: token and cached profile. */
+    /** Forgets the account here: key and cached profile. DiscordOAuth.signOut also revokes it. */
     fun clearDiscordAccount() {
-        setDiscordToken("")
+        setDiscordAuthorization("")
         setDiscordAccount("", "", null)
     }
 
@@ -2452,9 +2750,12 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_AUTOMIX_LOOK_AHEAD_MOBILE = "automix_look_ahead_mobile"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
+    /** The old on/off switch, read only to carry its choice over to [KEY_SLEEP_TIMER_ENDING]. */
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
+    private const val KEY_SLEEP_TIMER_ENDING = "sleep_timer_ending"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
@@ -2478,6 +2779,15 @@ object AppSettings {
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
+    private const val KEY_CUSTOM_FONT_NAME = "custom_font_name"
+    private const val CUSTOM_FONT_FILE = "custom_font"
+    private const val KEY_APP_LAYOUT = "app_layout"
+    private const val KEY_PANORAMA_TAB_BAR = "panorama_tab_bar"
+    private const val KEY_PANORAMA_SONG_COLOURS = "panorama_song_colours"
+    private const val KEY_PANORAMA_COVER_BEHIND = "panorama_cover_behind"
+    private const val KEY_PANORAMA_COVER_BEHIND_ANIMATED = "panorama_cover_behind_animated"
+    private const val KEY_PANORAMA_DRIFTING_TITLE = "panorama_drifting_title"
+    private const val KEY_PANORAMA_IDLE_SCREEN = "panorama_idle_screen"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
@@ -2512,6 +2822,9 @@ object AppSettings {
     private const val KEY_ACCENT_STYLE = "accent_style"
     private const val DEFAULT_ACCENT_COLOR = 0xFFFF7A59.toInt()
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
+    private const val KEY_TAB_LABELS = "tab_labels"
+    private const val KEY_WIDE_TAB_BAR = "wide_tab_bar"
+    private const val KEY_REDUCE_BLUR = "reduce_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
@@ -2523,6 +2836,13 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
+    /** Before Turntable mode, the record on the player's own switch; read once to carry it over. */
+    private const val KEY_TURNTABLE_MODE = "turntable_mode"
+    private const val KEY_TURNTABLE_ON = "turntable_on"
+    private const val KEY_TURNTABLE_RECORD = "turntable_record"
+    private const val KEY_TURNTABLE_LOFI_BUTTON = "turntable_lofi_button"
+    private const val KEY_TURNTABLE_HOME_CARDS = "turntable_home_cards"
+    private const val KEY_TURNTABLE_SHARE_CARD = "turntable_share_card"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
     private const val KEY_PLAYER_THEME = "player_theme"
@@ -2538,6 +2858,7 @@ object AppSettings {
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
+    private const val KEY_LIBRARY_VIEW_TYPE = "library_view_type"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
     private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"
     private const val KEY_DOWNLOADED_MUSIC_VIEW_TYPE = "downloaded_music_view_type"
@@ -2568,6 +2889,7 @@ object AppSettings {
     private const val KEY_SPOTIFY_SPDC_TOKEN = "spotify_spdc_token"
 
     private const val KEY_DISCORD_USERNAME = "discord_username"
+    private const val KEY_DISCORD_REAUTHORIZE = "discord_reauthorize"
     private const val KEY_DISCORD_NAME = "discord_name"
     private const val KEY_DISCORD_AVATAR = "discord_avatar"
     private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"

@@ -1,5 +1,6 @@
 package com.darkvoidz.tunetable.ui.player
 
+import com.darkvoidz.tunetable.ui.theme.Accent
 import androidx.compose.animation.core.FastOutLinearInEasing
 import com.darkvoidz.tunetable.ui.theme.PlayerAccent
 import com.darkvoidz.tunetable.ui.theme.withLightness
@@ -68,7 +69,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.lerp
 import com.darkvoidz.tunetable.ui.theme.rememberArtworkPalette
@@ -148,6 +149,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -1048,6 +1050,8 @@ fun NowPlayingScreen(
     // Only sibling backdrop/list sources: queue actions never capture themselves.
     val queueHaze = remember { HazeState() }
     var showAudioPipeline by remember { mutableStateOf(false) }
+    // From the player's ⋯ menu, which the app builds.
+    LaunchedEffect(Unit) { PlayerRequests.audioPipeline.collect { showAudioPipeline = true } }
     var showCast by remember { mutableStateOf(false) }
     var showSpeakers by remember { mutableStateOf(false) }
     var showAudioOutput by remember { mutableStateOf(false) }
@@ -1970,7 +1974,15 @@ fun NowPlayingScreen(
     // layouts end on, and the only thing in the landscape player's left column
     // besides the sleeve.
     val playerActions: @Composable () -> Unit = {
+        // The output's name is written beside its glyph (issue #7),
+        // except in Turntable mode, whose ☕ takes the row's spare width, so
+        // the name keeps its own line under the row there. A phone on its
+        // side shows it in neither place, as before: see below.
+        val turntableRow by PlayerSettings.turntableMode.collectAsStateWithLifecycle()
+        val captionRoom = !(sideways && !fullscreenInPlace)
+        val nameInRow = captionRoom && !turntableRow
         PlayerActionRow(
+            outputName = if (nameInRow) rememberAudioOutputName(accountName) else null,
             lyricsOpen = lyricsOpen,
             queueOpen = queueOpen,
             shuffleEnabled = shuffleEnabled,
@@ -1985,11 +1997,11 @@ fun NowPlayingScreen(
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
         )
-        // Keep the current output caption visible in every state, except on
+        // The caption under the row, where the name isn't in the capsule; not on
         // a phone on its side: its left column is only a phone's width tall,
         // and the sleeve needs that room more than the caption does. A
         // tablet's landscape has room for both.
-        if (!(sideways && !fullscreenInPlace)) {
+        if (captionRoom && !nameInRow) {
             Spacer(Modifier.height(18.dp))
             Box(
                 modifier = Modifier.fillMaxWidth().height(20.dp),
@@ -2019,7 +2031,6 @@ fun NowPlayingScreen(
                 hazeState = playerHaze,
                 accountName = accountName,
                 onDismiss = { showAudioOutput = false },
-                onOpenPipeline = { showAudioPipeline = true },
                 onOpenCast = { showCast = true },
                 onOpenSpeakers = { showSpeakers = true },
             )
@@ -2040,7 +2051,7 @@ fun NowPlayingScreen(
                 onDismiss = { showAudioPipeline = false },
             )
         }
-        if (showCast) {
+        PopupFade(showCast) {
             PlayerPlatform.host.CastDialog(
                 hazeState = playerHaze,
                 onDismiss = { showCast = false },
@@ -2168,6 +2179,17 @@ fun NowPlayingScreen(
         }
     }
     val docking: () -> Boolean = { dockT() < 1f }
+    // Turntable mode: the record is drawn over the sleeve's slot while the
+    // player is fully open, and gives way to the ordinary sleeve as a panel
+    // opens or the player docks, so every one of those moves works as before.
+    val turntableSetting by PlayerSettings.turntableMode.collectAsStateWithLifecycle()
+    val turntableOn = turntableSetting && !videoMode && !heroMode
+    val turntableShown: () -> Float = {
+        if (!turntableOn) 0f else {
+            val t = dockT()
+            ((1f - p() * 3f).coerceIn(0f, 1f) * ((t - 0.6f) / 0.4f).coerceIn(0f, 1f))
+        }
+    }
     // The same, for composition: derived, so it recomposes the player twice a
     // trip — as the sheet leaves fully open and as it gets back — rather than
     // on each frame between.
@@ -2280,6 +2302,14 @@ fun NowPlayingScreen(
     val onClipResumed: () -> Unit = { CanvasStills.fresh = false }
     // The sleeve, drawn over the faded player while it docks — see the sleeve.
     val sleeveLayer = rememberGraphicsLayer()
+    // The header strip (close, what is playing from, ⋯), drawn over that
+    // sleeve while it docks in full-bleed. The banner runs up behind the
+    // header, so drawn over everything it covered the buttons for the whole
+    // of the sheet's settle, half a second after the player looked open.
+    // Where the two are, kept out of state: read at draw only.
+    val headerLayer = rememberGraphicsLayer()
+    val dockCoords = remember { arrayOfNulls<LayoutCoordinates>(2) }
+    val headerOverSleeve: () -> Boolean = { heroMode && docking() }
 
     // The player's own end of the docking, for whichever shape it takes: where
     // it sits on screen, the fade, and the artwork drawn over that fade.
@@ -2314,12 +2344,23 @@ fun NowPlayingScreen(
         // Outside the fade below, so the artwork is the one thing on the
         // player that doesn't fade on its way to the bar. Drawn on top of
         // everything while it travels, as the one thing still moving.
+        .onPlaced { dockCoords[0] = it }
         .drawWithContent {
             drawContent()
             if (docking()) {
                 translate(dockFrame.portalLeft, dockFrame.portalTop) {
                     val portalScale = dockFrame.portalScale
                     scale(portalScale, portalScale, pivot = Offset.Zero) { drawLayer(sleeveLayer) }
+                }
+            }
+            if (headerOverSleeve()) {
+                val player = dockCoords[0]
+                val header = dockCoords[1]
+                if (player != null && header != null && player.isAttached && header.isAttached) {
+                    val at = player.localPositionOf(header, Offset.Zero)
+                    // Outside the fade below, so it takes the same fade itself.
+                    headerLayer.alpha = dockFade().coerceAtLeast(DOCK_FADE_FLOOR)
+                    translate(at.x, at.y) { drawLayer(headerLayer) }
                 }
             }
         }
@@ -2503,9 +2544,11 @@ fun NowPlayingScreen(
                             // bar is work nobody sees — see [dockMoving].
                             pausedForTransition = dockMoving || overlayOpen.value,
                             sleeveShape = landscapeArtShape,
+                            // Under the turntable, while it is up.
+                            sleeveAlpha = { if (turntableOn) 1f - turntableShown() else 1f },
                             // Let go of on the way to the mini player, whose
-                            // cover sits flat in its bar.
-                            shadowFraction = dockT,
+                            // cover sits flat in its bar. No square shadow under the record.
+                            shadowFraction = { dockT() * (1f - turntableShown()) },
                             modifier = artworkModifier
                                 .then(
                                     if (dock != null) {
@@ -2557,6 +2600,22 @@ fun NowPlayingScreen(
                                     closeLyrics()
                                 },
                         ) {
+                            // Turntable mode: the record spins in the sleeve's
+                            // place, as in the upright player.
+                            if (turntableOn) {
+                                WhileShown({ !docking() }) {
+                                    TurntableDeck(
+                                        coverUrl = remoteArt,
+                                        isPlaying = isPlaying,
+                                        position = position,
+                                        durationMs = durationMs,
+                                        onSeek = onSeek,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer { alpha = turntableShown() },
+                                    )
+                                }
+                            }
                             // A music video where the window doesn't make it the
                             // whole screen — a tablet held sideways: the picture
                             // takes the sleeve's own square, letterboxed in black
@@ -3239,6 +3298,16 @@ fun NowPlayingScreen(
                             .zIndex(1f)
                             .fillMaxWidth()
                             .height(topStrip)
+                            // Drawn over the docking sleeve by the player itself in
+                            // full-bleed: see [headerLayer].
+                            .onPlaced { dockCoords[1] = it }
+                            .drawWithContent {
+                                if (headerOverSleeve()) {
+                                    headerLayer.record { this@drawWithContent.drawContent() }
+                                } else {
+                                    drawContent()
+                                }
+                            }
                             .drawBehind {
                                 // Translated rather than offset: the gradient is laid
                                 // out from the canvas origin, not from the rect's.
@@ -3803,6 +3872,8 @@ fun NowPlayingScreen(
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = swipeSettle.value * (1f - p()) * (1f - share) * t
+                                    // Under the turntable, while it is up.
+                                    if (turntableOn) alpha = 1f - turntableShown()
                                 }
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
@@ -3842,8 +3913,17 @@ fun NowPlayingScreen(
                                     // collapse, once the dissolve has all but gone. Let
                                     // go of on the way to the mini player, whose cover
                                     // sits flat in its bar.
+                                    // In full-bleed the sleeve at rest is the banner,
+                                    // or about to be, and casts nothing. Elevation also
+                                    // lifts the sleeve over the header strip, which
+                                    // only has a z-index: just after an open, before
+                                    // the banner had blown out, it covered the close
+                                    // chevron and the ⋯ menu for half a second. So the
+                                    // shadow there is only in flight: on the way in
+                                    // from the mini player, and in a collapse.
+                                    val inFlight = if (heroMode) maxOf(p(), 1f - dockT()) else 1f
                                     shadowElevation = if (coverLoaded()) {
-                                        10.dp.toPx() * (1f - 2f * shown).coerceAtLeast(0f) * dockT()
+                                        10.dp.toPx() * (1f - 2f * shown).coerceAtLeast(0f) * dockT() * inFlight
                                     } else {
                                         0f
                                     }
@@ -4128,6 +4208,20 @@ fun NowPlayingScreen(
                             // Measured stats stay on the sleeve's bottom centre. They
                             // fade away with Spotify's lower control deck rather than
                             // following the compact credits to the bottom edge.
+                            if (turntableOn) {
+                                WhileShown({ !collapsePastHalf }) {
+                                    TurntableDeck(
+                                        coverUrl = remoteArt,
+                                        isPlaying = isPlaying,
+                                        position = position,
+                                        durationMs = durationMs,
+                                        onSeek = onSeek,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer { alpha = turntableShown() },
+                                    )
+                                }
+                            }
                             WhileShown({ !collapsePastHalf }) {
                                 SleeveNerdStats(
                                     song = song,
@@ -4771,6 +4865,15 @@ fun NowPlayingScreen(
                     }
                     }
                 }
+                // Another device's music playing here: "Playing from <name>", with Send back.
+                ConnectPlayingFromBar(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(2f)
+                        .windowInsetsPadding(stableStatusBarInsets())
+                        .padding(top = topStrip)
+                        .padding(horizontal = PLAYER_GUTTER),
+                )
             }
         }
     }
@@ -4786,7 +4889,7 @@ private fun PlayerHeartGlyph(
 ) {
     val haptics = rememberHaptics()
     val tint by animateColorAsState(
-        targetValue = if (liked) PlayerActiveGreen else PlayerIdleInk,
+        targetValue = if (liked) Accent.likedRed ?: PlayerActiveGreen else PlayerIdleInk,
         label = "heartTint",
     )
     val pop = remember { Animatable(1f) }

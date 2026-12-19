@@ -24,6 +24,15 @@ sealed interface AppRoute {
     data object Equalizer : AppRoute
     data object Replay : AppRoute
     data object History : AppRoute
+
+    /** Settings → Vinyl sound, and its Lo-fi preset. */
+    data object VinylSound : AppRoute
+
+    /** Crate digging: recommendations one sleeve at a time. */
+    data object Crate : AppRoute
+
+    /** Your shelf: your most played albums as record spines. */
+    data object Shelf : AppRoute
     data object Discord : AppRoute
     data object Spotify : AppRoute
     data object Downloads : AppRoute

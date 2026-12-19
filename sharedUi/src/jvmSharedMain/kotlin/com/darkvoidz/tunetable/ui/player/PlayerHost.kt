@@ -41,6 +41,19 @@ interface PlayerHost {
     /** Visual-only seek intent, before the scrubber dispatches its transport command. */
     fun onAutoMixScrubIntent() = Unit
 
+    /** Whether Vinyl sound's Lo-fi preset is on — the player's ☕ button. */
+    val lofiOn: StateFlow<Boolean>? get() = null
+
+    /** Whether the ☕ button shows at all; absent means always, wherever [lofiOn] is offered. */
+    val lofiButtonShown: StateFlow<Boolean>? get() = null
+
+    /** Lo-fi on, or back to whatever Vinyl sound was set to before. */
+    fun toggleLofi() = Unit
+
+    /** Every Vinyl sound setting, for the sheet a hold on the player's ☕ raises. */
+    @Composable
+    fun VinylQuickSettings() = Unit
+
     /** Incoming layer only. [blur] is off for thumbnails, independently of the reveal. */
     @Composable
     fun autoMixIncomingReveal(
@@ -167,6 +180,38 @@ interface PlayerHost {
     @Composable
     fun SpeakerDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
 
+    /**
+     * TuneTable Connect: the PCs on this Wi-Fi with TuneTable open, listed in
+     * the output drawer. Empty, and so never drawn, where there are none.
+     */
+    val connectDevices: StateFlow<List<ConnectDeviceUi>> get() = NoConnectDevices
+
+    /**
+     * Moves the music to [deviceId], pairing with [code] first when it is
+     * given — the four digits that device is showing.
+     */
+    suspend fun playOnConnectDevice(deviceId: String, code: String?): ConnectResult = ConnectResult.UNREACHABLE
+
+    /** Whether this device takes part in TuneTable Connect at all; false hides "Pair a device". */
+    val connectSupported: Boolean get() = false
+
+    /**
+     * For a PC that can't find this device by itself: this device's address
+     * and a fresh code, to type on the PC. Null when there is no network.
+     */
+    fun showConnectAddressCode(): Pair<String, String>? = null
+
+    fun hideConnectAddressCode() = Unit
+
+    /** The device that sent its music here and still steers it, while it does. */
+    val connectPlayingFrom: StateFlow<ConnectDeviceUi?> get() = NoPlayingFrom
+
+    /** Sends the music back to [connectPlayingFrom] and stops it here. */
+    fun connectSendBack() = Unit
+
+    /** This device's name as other devices list it, for "tap <name> and type this code". */
+    val connectDeviceName: String get() = ""
+
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
@@ -237,6 +282,25 @@ private val NoWatch = MutableStateFlow(WatchOutputUi())
 
 private val NoSpeakers = MutableStateFlow(CastUi())
 
+private val NoConnectDevices = MutableStateFlow(emptyList<ConnectDeviceUi>())
+
+/** A PC (or another TuneTable) the output drawer can send the music to. */
+data class ConnectDeviceUi(
+    val deviceId: String,
+    val name: String,
+    /** Paired already: picking it moves the music at once. Otherwise it asks for the code. */
+    val paired: Boolean,
+    /** The music is on it. */
+    val active: Boolean,
+    /** A phone rather than a PC, for its icon. */
+    val isPhone: Boolean = false,
+    /** Heard on another Connect version: which side needs a newer TuneTable first. */
+    val update: com.darkvoidz.tunetable.connect.ConnectUpdate = com.darkvoidz.tunetable.connect.ConnectUpdate.NONE,
+)
+
+/** How moving the music to a [ConnectDeviceUi] went. */
+enum class ConnectResult { DONE, NEEDS_CODE, WRONG_CODE, CODE_EXPIRED, UNREACHABLE }
+
 /** What the output drawer needs to draw the watch's row. */
 data class WatchOutputUi(
     /** A watch with TuneTable on it is in reach. False (and not [active]) hides the row. */
@@ -276,6 +340,8 @@ interface PlayerSettingsSource {
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** The cover drawn as a spinning record on a turntable. */
+    val turntableMode: StateFlow<Boolean>
     val showTotalDuration: StateFlow<Boolean>
     val hideSongStatus: StateFlow<Boolean>
     /** Hides the lyrics preview strip on the main and mini player screens. */
@@ -559,3 +625,5 @@ internal fun rememberRemoteArtworkUrl(song: Song?): String? =
 @Composable
 internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
     PlayerPlatform.host.AudioPipelineDialog(hazeState, isPlaying, onDismiss)
+
+private val NoPlayingFrom: StateFlow<ConnectDeviceUi?> = kotlinx.coroutines.flow.MutableStateFlow(null)

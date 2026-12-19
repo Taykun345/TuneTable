@@ -5,6 +5,12 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clipToBounds
 import com.darkvoidz.tunetable.ui.theme.Accent
+import com.darkvoidz.tunetable.ui.theme.AccentStyle
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -30,7 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -104,10 +110,10 @@ private val GLYPH_SLOT = 40.dp
  * taller, which is not what a bigger glyph is being asked for. At 32 there is
  * still 4dp of clearance to the slot's edge on every side.
  */
-private val GLYPH_SIZE = 30.dp
+private val GLYPH_SIZE = 28.dp
 
 /** The spinner that stands in for the play glyph, kept in proportion to it. */
-private val SPINNER_SIZE = 22.dp
+private val SPINNER_SIZE = 20.dp
 
 /**
  * The gap between the two transport controls.
@@ -124,10 +130,11 @@ private val SPINNER_SIZE = 22.dp
 private val TRANSPORT_GAP = 8.dp
 
 /**
- * Vertical padding, which with the 40dp artwork sets the bar's height at 56dp
- * and so its pill radius at 28.
+ * Vertical padding, which with the 34dp cover and its ring (5.5dp each side)
+ * sets the bar's height at 59dp: a little taller than the 56dp tab pill under
+ * it, so the two read as a pair without the song's two lines being squeezed.
  */
-private val ROW_PADDING_VERTICAL = 9.dp
+private val ROW_PADDING_VERTICAL = 7.dp
 
 /**
  * Horizontal padding, deliberately larger than the vertical.
@@ -150,7 +157,7 @@ private val ROW_PADDING_HORIZONTAL = 12.dp
  * back to matching [SongRow].
  */
 /** The cover: a circle, with the progress ring drawn round it. */
-private val ART_SIZE = 42.dp
+private val ART_SIZE = 34.dp
 
 /** The space between the cover and the ring round it. */
 private val RING_GAP = 3.dp
@@ -275,7 +282,7 @@ internal fun Modifier.miniPlayerGestures(
                 change.consume()
                 start = change
             }
-            val slopped = start ?: return@awaitEachGesture
+            val slopped = start
 
             if (!vertical) {
                 var dragged = slopped.position.x - down.position.x
@@ -361,8 +368,8 @@ internal fun Modifier.playerDockArt(dock: PlayerDock?, corner: Dp): Modifier {
         .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else 1f }
 }
 
-/** The mini player's cover for a music video: 16:9 at the cover's 40dp height. */
-private val VIDEO_ART_WIDTH = 71.dp
+/** The mini player's cover for a music video: 16:9 at the cover's 34dp height. */
+private val VIDEO_ART_WIDTH = 60.dp
 
 /** Frosted mini player that rides just above the floating tab bar. */
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -437,13 +444,44 @@ fun MiniPlayer(
                 if (neonFrost) {
                     // Neon's frosted charcoal, as its menus and the tab pill have.
                     Modifier.optimizedHazeEffect(state = hazeState, style = menuFrost(NEON_CHARCOAL, NEON_FROST_ALPHA))
-                } else if (reduceDynamicBlur) {
-                    // The same shade as the tab pill under it.
+                } else if (reduceDynamicBlur && !glassChrome) {
+                    // Deep: the same solid shade as the tab pill under it.
+                    // Every other style is frost: see [glassChrome].
                     Modifier.background(Accent.barBrush(MaterialTheme.colorScheme.surfaceVariant))
                 } else {
+                    // Frosted in the bar's own colour: Glow's gradient and
+                    // Duotone's tint as glass, plain frost in the others.
+                    val container = MaterialTheme.colorScheme.surfaceVariant
+                    val surface = MaterialTheme.colorScheme.surface
                     Modifier.optimizedHazeEffect(
                         state = hazeState,
-                        style = HazeMaterials.thin(MaterialTheme.colorScheme.surface),
+                        style = when {
+                            container.luminance() > 0.5f || Accent.none -> HazeMaterials.thin(surface)
+                            Accent.style == AccentStyle.GLOW -> HazeStyle(
+                                backgroundColor = surface,
+                                tints = listOf(
+                                    HazeTint(
+                                        Brush.linearGradient(
+                                            listOf(Accent.Start.copy(alpha = BAR_FROST_ALPHA), Accent.End.copy(alpha = BAR_FROST_ALPHA)),
+                                        ),
+                                    ),
+                                ),
+                                blurRadius = 24.dp,
+                                noiseFactor = 0f,
+                                fallbackTint = HazeTint(Accent.brush),
+                            )
+                            Accent.style == AccentStyle.DUOTONE -> {
+                                val tint = lerp(container, Accent.Start, 0.28f)
+                                HazeStyle(
+                                    backgroundColor = surface,
+                                    tints = listOf(HazeTint(tint.copy(alpha = BAR_FROST_ALPHA))),
+                                    blurRadius = 24.dp,
+                                    noiseFactor = 0f,
+                                    fallbackTint = HazeTint(tint),
+                                )
+                            }
+                            else -> HazeMaterials.thin(surface)
+                        },
                     )
                 },
             )
@@ -674,4 +712,7 @@ internal fun MiniPlayerNextGlyph(tint: Color, motion: PlayerSkipMotion) {
     )
 }
 
-private val NEXT_GLYPH_SIZE = 25.dp
+private val NEXT_GLYPH_SIZE = 24.dp
+
+/** How much of Glow's gradient or Duotone's tint covers the mini player's frost. */
+private const val BAR_FROST_ALPHA = 0.72f

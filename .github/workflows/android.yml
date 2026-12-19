@@ -15,7 +15,8 @@ name: Release
 #   KEYSTORE_PASSWORD  its store password
 #   KEY_ALIAS          tunetable
 #   KEY_PASSWORD       its key password
-# Optional, as in TuneTable: LASTFM_API_KEY, LASTFM_SECRET, LISTEN_TOGETHER_SERVER.
+# Optional, as in TuneTable: LASTFM_API_KEY, LASTFM_SECRET, LISTEN_TOGETHER_SERVER,
+# ADDON_AUTH_SERVER (without it, addons that ask for addon sign-in don't work).
 
 on:
   workflow_dispatch:
@@ -31,6 +32,10 @@ on:
         description: "Mark as the latest release"
         type: boolean
         default: true
+      prerelease:
+        description: "Pre-release (a beta: offered only to people with Receive beta updates on)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -102,6 +107,7 @@ jobs:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
           LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
+          ADDON_AUTH_SERVER: ${{ secrets.ADDON_AUTH_SERVER }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "::error::The signing secrets are missing. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD."
@@ -113,6 +119,7 @@ jobs:
           [ -n "$LASTFM_API_KEY" ] && echo "LASTFM_API_KEY=$LASTFM_API_KEY" >> local.properties
           [ -n "$LASTFM_SECRET" ] && echo "LASTFM_SECRET=$LASTFM_SECRET" >> local.properties
           [ -n "$LISTEN_TOGETHER_SERVER" ] && echo "LISTEN_TOGETHER_SERVER=$LISTEN_TOGETHER_SERVER" >> local.properties
+          [ -n "$ADDON_AUTH_SERVER" ] && echo "ADDON_AUTH_SERVER=$ADDON_AUTH_SERVER" >> local.properties
           true
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           {
@@ -140,14 +147,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
           LATEST: ${{ inputs.latest }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           notes="$RUNNER_TEMP/notes/$TAG.md"
           if [ -f "$notes" ]; then notes_args=(--notes-file "$notes"); else notes_args=(--generate-notes); fi
+          # A pre-release is never "latest", whatever the other box says.
+          pre_args=()
+          if [ "$PRERELEASE" = "true" ]; then pre_args=(--prerelease); LATEST=false; fi
           gh release create "$TAG" dist/*.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
             --title "TuneTable ${TAG#v}" \
             --latest="$LATEST" \
+            "${pre_args[@]}" \
             "${notes_args[@]}"
         shell: bash
 

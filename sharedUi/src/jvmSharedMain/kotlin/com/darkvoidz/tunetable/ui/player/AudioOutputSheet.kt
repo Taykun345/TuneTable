@@ -1,6 +1,29 @@
 package com.darkvoidz.tunetable.ui.player
 
+import com.darkvoidz.tunetable.connect.ConnectUpdate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import com.darkvoidz.tunetable.ui.theme.Accent
 import com.darkvoidz.tunetable.ui.theme.accentSelectedBorder
@@ -90,7 +113,6 @@ internal fun AudioOutputSheet(
     hazeState: HazeState,
     accountName: String?,
     onDismiss: () -> Unit,
-    onOpenPipeline: () -> Unit,
     onOpenCast: () -> Unit,
     onOpenSpeakers: () -> Unit,
     modifier: Modifier = Modifier,
@@ -143,81 +165,12 @@ internal fun AudioOutputSheet(
                 // Not "Casting": the device's name above, and what kind it is.
                 castingLabel = stringResource(Res.string.wiim_output_subtitle),
             )
+            // TuneTable on a PC on this Wi-Fi, over TuneTable Connect.
+            ConnectRows()
         }
 
         Spacer(Modifier.height(10.dp))
         VolumeRow(routeKey = outputs)
-
-        Spacer(Modifier.height(6.dp))
-        AudioPipelineRow(onClick = onOpenPipeline)
-    }
-}
-
-/**
- * Drills into [com.darkvoidz.tunetable.ui.components.AudioPipelineDialog] — the
- * subtitle is the negotiated output itself, read live off
- * [AudioOutputStatus], so the row states what's actually leaving the phone
- * before anyone taps in for the rest of the chain.
- */
-@Composable
-private fun AudioPipelineRow(onClick: () -> Unit) {
-    val haptics = rememberHaptics()
-    val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
-    val subtitle = outputFormat.summary
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ROW_SHAPE)
-            .outputCard(false)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                haptics.play(Haptic.Select)
-                onClick()
-            }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .accentTile(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.GraphicEq,
-                contentDescription = null,
-                tint = Accent.TileGlyph,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.audio_pipeline),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.55f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
-            modifier = Modifier.size(20.dp),
-        )
     }
 }
 
@@ -500,10 +453,11 @@ private fun VolumeRow(routeKey: Any) {
                 system.set(it)
             },
             onValueChangeFinished = { dragging = false },
-            idleHeight = 6.dp,
-            activeHeight = 10.dp,
+            idleHeight = if (com.darkvoidz.tunetable.ui.theme.SquareCorners.on) 3.dp else 6.dp,
+            activeHeight = if (com.darkvoidz.tunetable.ui.theme.SquareCorners.on) 6.dp else 10.dp,
             modifier = Modifier.weight(1f),
-            activeColor = Accent.Fill,
+            // Panorama: a thin white line, as its scrubber is.
+            activeColor = if (com.darkvoidz.tunetable.ui.theme.SquareCorners.on) Color.White else Accent.Fill,
             inactiveColor = Color.White.copy(alpha = 0.18f),
         )
     }
@@ -534,9 +488,446 @@ private const val VOLUME_REREAD_GAP_MS = 250L
  * stronger with a thin accent outline for the output that is playing.
  */
 private fun Modifier.outputCard(active: Boolean): Modifier {
+    // Panorama: plain rows on the drawer, the playing one marked by the accent's bar.
+    if (com.darkvoidz.tunetable.ui.theme.SquareCorners.on) {
+        return if (active) accentSelectedBorder(ROW_SHAPE) else this
+    }
     val wash = (if (active) 0.24f else 0.12f) * minOf(Accent.washScale, 1.6f)
     return this
         .background(Color.White.copy(alpha = 0.04f))
         .background(Brush.linearGradient(listOf(Accent.Start.copy(alpha = wash), Accent.End.copy(alpha = wash * 0.85f))))
         .then(if (active) Modifier.accentSelectedBorder(ROW_SHAPE) else Modifier)
 }
+
+/**
+ * The PCs on this Wi-Fi with TuneTable open — TuneTable Connect. Picking one
+ * moves the music there and the phone becomes the remote; picking an output
+ * of this phone brings it back. The first time, the PC shows a four-digit
+ * code and it is typed here, under its row.
+ */
+@Composable
+private fun ConnectRows() {
+    val devices by PlayerPlatform.host.connectDevices.collectAsStateWithLifecycle()
+    if (!PlayerPlatform.host.connectSupported && devices.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    var pairing by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<Pair<String, ConnectResult>?>(null) }
+    // A device on another Connect version, whose row was tapped: the line saying what to update.
+    var explained by remember { mutableStateOf<String?>(null) }
+
+    fun pick(device: ConnectDeviceUi, code: String?) {
+        if (busy != null) return
+        busy = device.deviceId
+        problem = null
+        scope.launch {
+            val result = PlayerPlatform.host.playOnConnectDevice(device.deviceId, code)
+            busy = null
+            when (result) {
+                ConnectResult.DONE -> pairing = null
+                ConnectResult.NEEDS_CODE -> pairing = device.deviceId
+                else -> problem = device.deviceId to result
+            }
+        }
+    }
+
+    devices.forEach { device ->
+        ConnectRow(
+            device = device,
+            busy = busy == device.deviceId,
+            onClick = {
+                when {
+                    device.update != ConnectUpdate.NONE ->
+                        explained = device.deviceId.takeIf { it != explained }
+                    !device.active -> pick(device, code = null)
+                }
+            },
+        )
+        val trouble = problem?.takeIf { it.first == device.deviceId }?.second
+        if (device.update != ConnectUpdate.NONE) {
+            if (explained == device.deviceId) {
+                Text(
+                    text = stringResource(
+                        if (device.update == ConnectUpdate.THEIRS) Res.string.connect_needs_update_note
+                        else Res.string.connect_update_here_note,
+                        device.name,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+                )
+            }
+        } else if (pairing == device.deviceId) {
+            ConnectCodeEntry(
+                deviceName = device.name,
+                busy = busy == device.deviceId,
+                trouble = trouble,
+                onCode = { code -> pick(device, code) },
+            )
+        } else if (trouble == ConnectResult.UNREACHABLE) {
+            Text(
+                text = stringResource(Res.string.connect_unreachable, device.name),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+            )
+        }
+    }
+    if (PlayerPlatform.host.connectSupported) PairDevice(devices)
+}
+
+/**
+ * "Pair a device": shows a code for another phone or PC to type, so it can pick
+ * this one under Play on. Under it, this device's address, for a PC that can't
+ * hear it on the network (one behind another router, say) but can reach it.
+ * Closes by itself once the other device has paired.
+ */
+@Composable
+private fun PairDevice(devices: List<ConnectDeviceUi>) {
+    val haptics = rememberHaptics()
+    var open by remember { mutableStateOf(false) }
+    var round by remember { mutableIntStateOf(0) }
+    var shown by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var remaining by remember { mutableIntStateOf(PAIR_CODE_SECONDS) }
+    var pairedBefore by remember { mutableStateOf(emptySet<String>()) }
+    DisposableEffect(open, round) {
+        // Kept while the panel folds away, so it doesn't flash "Connect to Wi-Fi first".
+        if (open) shown = PlayerPlatform.host.showConnectAddressCode()
+        onDispose { if (open) PlayerPlatform.host.hideConnectAddressCode() }
+    }
+    LaunchedEffect(open, round) {
+        remaining = PAIR_CODE_SECONDS
+        if (!open) return@LaunchedEffect
+        pairedBefore = devices.filter { it.paired }.map { it.deviceId }.toSet()
+        while (remaining > 0) {
+            delay(1_000)
+            remaining--
+        }
+    }
+    // The other device typed the code: a new paired one is listed above.
+    LaunchedEffect(devices) {
+        if (open && devices.any { it.paired && it.deviceId !in pairedBefore }) open = false
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .outputCard(false)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                haptics.play(Haptic.Select)
+                open = !open
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).accentTile(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = Accent.TileGlyph, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.connect_add_pc),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(Res.string.connect_add_pc_subtitle),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        // Turns to point down as the panel opens, rather than swapping glyphs.
+        val turn by androidx.compose.animation.core.animateFloatAsState(
+            if (open) 90f else 0f,
+            androidx.compose.animation.core.tween(PAIR_PANEL_MS),
+            label = "pairArrow",
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.55f),
+            modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn },
+        )
+    }
+    // Unfolds under the row, and the sheet grows with it, instead of both jumping.
+    androidx.compose.animation.AnimatedVisibility(
+        visible = open,
+        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(PAIR_PANEL_MS)) +
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(PAIR_PANEL_MS)),
+        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(PAIR_PANEL_MS)) +
+            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(PAIR_PANEL_MS / 2)),
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .background(Color.White.copy(alpha = 0.05f))
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val pair = shown
+        if (pair == null) {
+            Text(stringResource(Res.string.connect_no_network), style = MaterialTheme.typography.labelMedium, color = Accent.Icon)
+            return@Column
+        }
+        Text(
+            text = stringResource(Res.string.connect_pair_show, PlayerPlatform.host.connectDeviceName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.8f),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(14.dp))
+        val expired = remaining <= 0
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+        ) {
+            pair.second.forEach { digit ->
+                Box(
+                    modifier = Modifier
+                        .size(width = 56.dp, height = 70.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black.copy(alpha = 0.28f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = digit.toString(),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White.copy(alpha = if (expired) 0.3f else 1f),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!expired) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Accent.Icon))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = if (expired) {
+                    stringResource(Res.string.connect_pair_ran_out)
+                } else {
+                    stringResource(Res.string.connect_pair_waiting, "%d:%02d".format(remaining / 60, remaining % 60))
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.62f),
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ROW_SHAPE)
+                .background(Color.Black.copy(alpha = 0.18f))
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.connect_not_listed),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = Color.White.copy(alpha = 0.9f),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.connect_address_prompt),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.6f),
+            )
+            Spacer(Modifier.height(10.dp))
+            AddressCodeCell(stringResource(Res.string.connect_address_label), pair.first, Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { haptics.play(Haptic.Select); round++ },
+                modifier = Modifier.weight(1f).height(44.dp),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+            ) { Text(stringResource(Res.string.connect_new_code)) }
+            Button(
+                onClick = { haptics.play(Haptic.Select); open = false },
+                modifier = Modifier.weight(1f).height(44.dp),
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent.Icon, contentColor = Color(0xFF121016)),
+            ) { Text(stringResource(Res.string.connect_done)) }
+        }
+    }
+    }
+}
+
+/** How long a pairing code works, as [com.darkvoidz.tunetable.connect] shows it. */
+private const val PAIR_CODE_SECONDS = 120
+
+@Composable
+private fun AddressCodeCell(label: String, value: String, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(ROW_SHAPE)
+            .background(Color.Black.copy(alpha = 0.25f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.55f))
+        Spacer(Modifier.height(2.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun ConnectRow(device: ConnectDeviceUi, busy: Boolean, onClick: () -> Unit) {
+    val haptics = rememberHaptics()
+    // On another Connect version: listed so it isn't a mystery, but dimmed, as it can't be picked.
+    val outdated = device.update != ConnectUpdate.NONE
+    val dim = if (outdated) 0.55f else 1f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .outputCard(device.active)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = !device.active && !busy,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .graphicsLayer { alpha = dim }
+                .size(40.dp)
+                .clip(CircleShape)
+                .accentTile(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (device.isPhone) Icons.Rounded.PhoneAndroid else Icons.Rounded.Computer,
+                contentDescription = null,
+                tint = Accent.TileGlyph,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f).graphicsLayer { alpha = dim }) {
+            Text(
+                text = device.name,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (device.active) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                color = Color.White.copy(alpha = if (device.active) 1f else 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(if (device.isPhone) Res.string.connect_kind_phone else Res.string.connect_kind_pc) +
+                    " · " + stringResource(
+                        when {
+                            device.update == ConnectUpdate.THEIRS -> Res.string.connect_needs_update
+                            device.update == ConnectUpdate.OURS -> Res.string.connect_update_here
+                            device.active -> Res.string.connect_pc_playing
+                            device.paired -> Res.string.connect_pc_ready
+                            else -> Res.string.connect_pc_pair
+                        },
+                    ),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        when {
+            busy -> CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                color = Accent.Icon,
+                strokeWidth = 2.dp,
+            )
+            device.active -> Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = Accent.Icon,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** Four digits, typed under the PC's row; the fourth sends them. */
+@Composable
+private fun ConnectCodeEntry(
+    deviceName: String,
+    busy: Boolean,
+    trouble: ConnectResult?,
+    onCode: (String) -> Unit,
+) {
+    var code by remember { mutableStateOf("") }
+    // A wrong code is cleared for the next try.
+    LaunchedEffect(trouble) { if (trouble == ConnectResult.WRONG_CODE) code = "" }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .background(Color.White.copy(alpha = 0.05f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.connect_pair_prompt, deviceName),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = 0.8f),
+        )
+        Spacer(Modifier.height(10.dp))
+        BasicTextField(
+            value = code,
+            onValueChange = { text ->
+                val digits = text.filter(Char::isDigit).take(4)
+                code = digits
+                if (digits.length == 4 && !busy) onCode(digits)
+            },
+            enabled = !busy,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (code.length == 4 && !busy) onCode(code) }),
+            textStyle = MaterialTheme.typography.headlineSmall.copy(
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 12.sp,
+                textAlign = TextAlign.Center,
+            ),
+            cursorBrush = SolidColor(Accent.Icon),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ROW_SHAPE)
+                .background(Color.Black.copy(alpha = 0.25f))
+                .padding(vertical = 10.dp),
+        )
+        val message = when (trouble) {
+            ConnectResult.WRONG_CODE -> stringResource(Res.string.connect_pair_wrong)
+            ConnectResult.CODE_EXPIRED -> stringResource(Res.string.connect_pair_expired)
+            ConnectResult.UNREACHABLE -> stringResource(Res.string.connect_unreachable, deviceName)
+            else -> null
+        }
+        if (message != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(message, style = MaterialTheme.typography.labelMedium, color = Accent.Icon)
+        }
+    }
+}
+
+/** How long the Pair a device panel takes to open or close. */
+private const val PAIR_PANEL_MS = 260

@@ -79,7 +79,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.darkvoidz.tunetable.ui.theme.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -280,6 +280,9 @@ class FloatingTabBarScrollConnection(
 
     private var accumulatedScroll = 0f
 
+    /** While set, scrolling leaves the bar as it is (TuneTable: sideways). */
+    var locked = false
+
     fun expand() {
         isInline = false
         accumulatedScroll = 0f
@@ -292,7 +295,7 @@ class FloatingTabBarScrollConnection(
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         // If behavior is Never, don't change state
-        if (inlineBehavior == FloatingTabBarInlineBehavior.Never) {
+        if (locked || inlineBehavior == FloatingTabBarInlineBehavior.Never) {
             return Offset.Zero
         }
 
